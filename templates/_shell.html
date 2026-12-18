@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Healthcare Portal{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="app-body">
+{% set role = (session.get('role') or '')|lower %}
+{% set selected_role = (session.get('selected_role') or '')|lower %}
+{% set path = request.path %}
+{% set is_signed_in = session.get('user_id') is not none %}
+{% set is_owner_role = is_signed_in and role in ['patient', 'admin'] %}
+{% set is_clinician_role = is_signed_in and role in ['clinician', 'doctor', 'hospital'] %}
+{% set is_accessor_role = is_signed_in and role == 'accessor' %}
+{% set active_ctx = 'patient' if is_owner_role else ('doctor' if is_clinician_role else ('authority' if is_accessor_role else selected_role)) %}
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="app-shell">
+  <!-- ROLE-ISOLATED SIDEBAR (PRE-LOGIN vs POST-LOGIN SEPARATED) -->
+  <aside class="sidebar" id="appSidebar" aria-label="Primary Navigation">
+    <div class="sidebar-head">
+      <a class="brand-link" href="{{ home_for_role() if is_signed_in else '/' }}">
+        <div class="brand-badge">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+        </div>
+        <span class="brand-text">Healthcare Portal</span>
+      </a>
+      <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" title="Toggle sidebar" aria-label="Toggle sidebar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      {% if not is_signed_in %}
+        <!-- PRE-LOGIN NAVIGATION ONLY -->
+        <div class="nav-section-label">Public Portal</div>
+        <a class="nav-link {{ 'active' if path in ['/', '/welcome'] else '' }}" href="/" title="Welcome Home">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+          <span class="nav-label">Home</span>
+        </a>
+
+        {% if active_ctx == 'patient' %}
+          <div class="nav-section-label">Patient Access</div>
+          <a class="nav-link {{ 'active' if path == '/role/patient' else '' }}" href="/role/patient" title="Patient Portal Access">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+            <span class="nav-label">Patient Access</span>
+          </a>
+          <a class="nav-link {{ 'active' if path == '/login' else '' }}" href="/login?role=patient" title="Patient Sign In">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg></span>
+            <span class="nav-label">Patient Sign In</span>
+          </a>
+          <a class="nav-link {{ 'active' if path == '/register' else '' }}" href="/register?role=patient" title="Create Patient Account">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg></span>
+            <span class="nav-label">Create Patient Account</span>
+          </a>
+        {% elif active_ctx == 'doctor' %}
+          <div class="nav-section-label">Doctor Access</div>
+          <a class="nav-link {{ 'active' if path == '/role/doctor' else '' }}" href="/role/doctor" title="Doctor Access">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg></span>
+            <span class="nav-label">Doctor Access</span>
+          </a>
+          <a class="nav-link {{ 'active' if path == '/login' else '' }}" href="/login?role=clinician" title="Doctor Sign In">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg></span>
+            <span class="nav-label">Doctor Sign In</span>
+          </a>
+          <a class="nav-link {{ 'active' if path == '/register' else '' }}" href="/register?role=clinician" title="Doctor Registration">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg></span>
+            <span class="nav-label">Doctor Registration</span>
+          </a>
+        {% elif active_ctx == 'authority' %}
+          <div class="nav-section-label">Authority Access</div>
+          <a class="nav-link {{ 'active' if path == '/role/authority' else '' }}" href="/role/authority" title="Authority Access">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M12 2 2 7h20Z"/></svg></span>
+            <span class="nav-label">Authority Access</span>
+          </a>
+          <a class="nav-link {{ 'active' if path == '/login' else '' }}" href="/login?role=accessor" title="Authority Sign In">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg></span>
+            <span class="nav-label">Authority Sign In</span>
+          </a>
+          <a class="nav-link {{ 'active' if path == '/register' else '' }}" href="/register?role=accessor" title="Authority Registration">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+            <span class="nav-label">Authority Registration</span>
+          </a>
+        {% else %}
+          <div class="nav-section-label">Get Started</div>
+          <a class="nav-link" href="/#roles" title="Select Your Role">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+            <span class="nav-label">Select Your Role</span>
+          </a>
+          <a class="nav-link {{ 'active' if path == '/register' else '' }}" href="/register" title="New Registration">
+            <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg></span>
+            <span class="nav-label">New Registration</span>
+          </a>
+        {% endif %}
+
+        <div class="nav-section-label">Support</div>
+        <a class="nav-link" href="/#roles" title="Switch Role">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+          <span class="nav-label">Switch Role</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/help' else '' }}" href="/help" title="Help &amp; Support">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg></span>
+          <span class="nav-label">Help &amp; Support</span>
+        </a>
+
+      {% elif is_owner_role %}
+        <!-- POST-LOGIN PATIENT NAVIGATION (CLEAN CORE SECTIONS) -->
+        <div class="nav-section-label">Patient Portal</div>
+        <a class="nav-link {{ 'active' if path == '/patient-dashboard' else '' }}" href="/patient-dashboard" title="Dashboard">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/profile' else '' }}" href="/profile" title="My Profile">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <span class="nav-label">My Profile</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/directory' else '' }}" href="/directory" title="My Health ID">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="nav-label">My Health ID</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/my-records' else '' }}" href="/my-records" title="Medical Records">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          <span class="nav-label">Medical Records</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/store/checkup' else '' }}" href="/store/checkup" title="Appointments">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg></span>
+          <span class="nav-label">Appointments</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/patient-requests' else '' }}" href="/patient-requests" title="Notifications">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+          <span class="nav-label">Notifications</span>
+        </a>
+        <a class="nav-link" href="/profile#settings" title="Settings">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="nav-label">Settings</span>
+        </a>
+        {% if role == 'admin' %}
+        <a class="nav-link {{ 'active' if path == '/admin-dashboard' else '' }}" href="/admin-dashboard" title="Admin Console">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+          <span class="nav-label">Admin Console</span>
+        </a>
+        {% endif %}
+
+      {% elif is_clinician_role %}
+        <!-- POST-LOGIN DOCTOR NAVIGATION (NON-DUPLICATED CORE WORKSPACE) -->
+        <div class="nav-section-label">Doctor Workspace</div>
+        <a class="nav-link {{ 'active' if path in ['/clinician-dashboard', '/doctor-dashboard', '/hospital-dashboard'] else '' }}" href="/clinician-dashboard" title="Doctor Dashboard">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
+          <span class="nav-label">Doctor Dashboard</span>
+        </a>
+        <a class="nav-link {{ 'active' if path in ['/request-access', '/check-access'] else '' }}" href="/request-access" title="Patient Access Management">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <span class="nav-label">Patient Access</span>
+        </a>
+        <a class="nav-link {{ 'active' if path in ['/interaction', '/view-record'] or path.startswith('/store') else '' }}" href="/interaction" title="Authorized Patient Records">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          <span class="nav-label">Authorized Records</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/upload-record' else '' }}" href="/upload-record" title="Medical Record Upload">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg></span>
+          <span class="nav-label">Upload Record</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/profile' else '' }}" href="/profile" title="Doctor Profile">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <span class="nav-label">Doctor Profile</span>
+        </a>
+
+      {% elif is_accessor_role %}
+        <!-- POST-LOGIN GOVERNMENT AUTHORITY NAVIGATION -->
+        <div class="nav-section-label">Government Authority</div>
+        <a class="nav-link {{ 'active' if path == '/accessor-dashboard' else '' }}" href="/accessor-dashboard" title="Government Dashboard">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
+          <span class="nav-label">Government Dashboard</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/request-access' else '' }}" href="/request-access" title="Request Report Access">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <span class="nav-label">Request Access</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/check-access' else '' }}" href="/check-access" title="Verify Approval OTP">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/></svg></span>
+          <span class="nav-label">Verify Approval OTP</span>
+        </a>
+        <a class="nav-link {{ 'active' if path in ['/store', '/store/overview'] else '' }}" href="/store" title="Approved Healthcare Reports">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          <span class="nav-label">Approved Reports</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/store/files' else '' }}" href="/store/files" title="Reports &amp; Downloads">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></span>
+          <span class="nav-label">Reports &amp; Downloads</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/profile' else '' }}" href="/profile#settings" title="Account Settings">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="nav-label">Account Settings</span>
+        </a>
+        <a class="nav-link {{ 'active' if path == '/help' else '' }}" href="/help" title="Help &amp; Support">
+          <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg></span>
+          <span class="nav-label">Help &amp; Support</span>
+        </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-foot">
+      {% if is_signed_in %}
+      <a class="sidebar-user" href="/profile" title="Open profile &amp; settings">
+        <div class="user-avatar">{{ (session.get('name') or 'U')[0]|upper }}</div>
+        <div class="sidebar-user-meta">
+          <div class="sidebar-user-name">{{ session.get('name') }}</div>
+          <div class="sidebar-user-role">{{ session.get('role') }}</div>
+        </div>
+      </a>
+      <a class="nav-link" href="/logout" title="Sign Out" style="color:#fca5a5;">
+        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg></span>
+        <span class="nav-label">Sign Out</span>
+      </a>
+      {% else %}
+      <a class="nav-link" href="/login" title="Sign In">
+        <span class="nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg></span>
+        <span class="nav-label">Sign In</span>
+      </a>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="topbar-back-btn" onclick="goBackWithFallback('{{ back_url }}')" title="Go Back" aria-label="Go Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+        </button>
+        <div class="topbar-title-wrap">
+          <div class="topbar-kicker">{% block page_kicker %}Healthcare Workspace{% endblock %}</div>
+          <div class="topbar-title">{% block page_heading %}Healthcare Portal{% endblock %}</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="enc-pill" title="Sensitive clinical fields encrypted at rest">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          AES-256-GCM
+        </span>
+        {% if is_signed_in %}
+          {% if is_owner_role %}
+          <a class="btn btn-outline btn-sm" href="/patient-requests" title="Notifications">
+            Notifications
+          </a>
+          {% endif %}
+          <a class="btn btn-outline btn-sm" href="/profile" title="Profile">{{ session.get('name') }}</a>
+          <a class="btn btn-danger-outline btn-sm" href="/logout">Sign Out</a>
+        {% else %}
+          <a class="btn btn-outline btn-sm" href="/">Home</a>
+          <a class="btn btn-outline btn-sm" href="/help">Help</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="page-footer">
+      <span>Healthcare Portal · Your Health, Your Records, Your Control.</span>
+      <span>End-to-end AES-256-GCM encryption &amp; role-based access control</span>
+    </footer>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/portal.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,189 @@
+{% extends "_shell.html" %}
+{% block title %}Doctor &amp; Hospital Dashboard | HealthCare Portal{% endblock %}
+{% block page_kicker %}Hospital &amp; Doctor Workspace{% endblock %}
+{% block page_heading %}Welcome, Dr. {{ name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero hero-blue">
+  <div>
+    <h1>Clinical Operations Dashboard</h1>
+    <p>Privacy-first clinician workspace. All patient data remains hidden until explicitly authorized via patient consent and single-use OTP.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-white" href="/request-access">Patient Access Management</a>
+    <a class="btn btn-ghost-light" href="/upload-record">+ Upload Record</a>
+  </div>
+</section>
+
+<!-- AGGREGATE KPI CARDS (NO PATIENT PII EXPOSED) -->
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon ki-blue">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Registered Patients</div>
+      <div class="kpi-value">{{ patient_count or 0 }}</div>
+      <div class="kpi-sub">Aggregate portal count</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-teal">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">My Uploaded Records</div>
+      <div class="kpi-value">{{ uploaded_count or 0 }}</div>
+      <div class="kpi-sub">Encrypted with AES-256-GCM</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Today's Checkups</div>
+      <div class="kpi-value">{{ today_checkups or 0 }}</div>
+      <div class="kpi-sub">Your visits recorded today</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Pending Access Requests</div>
+      <div class="kpi-value">{{ pending_requests or 0 }}</div>
+      <div class="kpi-sub">{{ requests_made or 0 }} total submitted</div>
+    </div>
+  </div>
+</section>
+
+<!-- ACTIVE PATIENT SESSION BANNER (ONLY SHOWN WHEN AUTHORIZED) -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-head">
+    <h3>Active Patient Authorization Session</h3>
+    {% if active_auth %}
+    <span class="badge badge-green">Authorized</span>
+    {% else %}
+    <span class="badge badge-gray">No Active Session</span>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    {% if active_auth %}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:15px;font-weight:700;color:var(--ink);">Health ID: {{ active_auth.health_id }}</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;">
+          Permission: <strong>{{ active_auth.permission }}</strong> &middot; Active until {{ active_auth.authorized_until }}
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary btn-sm" href="/interaction">Open Authorized Records</a>
+        {% if active_auth.permission in ['WRITE', 'READ_WRITE'] %}
+        <a class="btn btn-outline btn-sm" href="/upload-record">Upload Record</a>
+        {% endif %}
+        <form method="POST" action="{{ url_for('revoke', request_id=active_auth.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger-outline btn-sm">End Session</button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+      <p style="margin:0;color:var(--muted);font-size:13.5px;">
+        Patient records are locked by default. Request access and verify the patient's single-use OTP to open records or upload clinical documentation.
+      </p>
+      <a class="btn btn-primary btn-sm" href="/request-access">Request Patient Access</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- CLEAN NON-DUPLICATED WORKSPACE SECTIONS -->
+<div class="quick-grid" style="margin-bottom:24px;">
+  <a class="quick-card" href="/request-access">
+    <span class="badge badge-indigo" style="width:fit-content;">Authorization</span>
+    <h3>Patient Access Management</h3>
+    <p>Submit access requests, verify single-use patient OTPs, and manage active authorized sessions.</p>
+    <span class="quick-arrow">Manage Access →</span>
+  </a>
+  <a class="quick-card" href="/interaction">
+    <span class="badge badge-teal" style="width:fit-content;">Clinical Records</span>
+    <h3>Authorized Patient Records</h3>
+    <p>Inspect approved patient history, diagnoses, prescriptions, and download authorized files.</p>
+    <span class="quick-arrow">Open Workspace →</span>
+  </a>
+  <a class="quick-card" href="/upload-record">
+    <span class="badge badge-blue" style="width:fit-content;">Documentation</span>
+    <h3>Upload Medical Record</h3>
+    <p>Complete mandatory patient OTP verification to encrypt and store new clinical records.</p>
+    <span class="quick-arrow">Open Uploader →</span>
+  </a>
+</div>
+
+<!-- CHARTS & DOCTOR AUDIT ACTIVITY -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h3>Uploaded Records by Type</h3>
+      <span class="badge badge-blue">Aggregate Stats</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" id="docRecordChart"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <h3>Access Request Outcomes</h3>
+      <span class="badge badge-teal">Authorizations</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" id="docRequestChart"></div>
+    </div>
+  </div>
+</section>
+
+<div class="card" style="margin-top:24px;">
+  <div class="card-head">
+    <h3>Recent Audit Activity</h3>
+    <span class="badge badge-gray">Your Account Events</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Action</th>
+          <th>Health ID</th>
+          <th>Details</th>
+          <th>Status</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in recent_activity %}
+        <tr>
+          <td><span class="badge badge-blue">{{ ev.action }}</span></td>
+          <td>{{ ev.target_health_id or '—' }}</td>
+          <td>{{ ev.details or '—' }}</td>
+          <td>
+            {% if ev.success %}<span class="badge badge-green">Success</span>
+            {% else %}<span class="badge badge-red">Blocked</span>{% endif %}
+          </td>
+          <td style="white-space:nowrap;">{{ ev.created_at.strftime('%d %b %Y, %I:%M %p') if ev.created_at else '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No recent audit events recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+renderBarChart('docRecordChart', {{ (record_type_counts or []) | tojson }}, ['#2563eb', '#0d9488', '#4f46e5', '#d97706', '#059669']);
+renderDonutChart('docRequestChart', {{ (request_status_counts or []) | tojson }});
+</script>
+{% endblock %}

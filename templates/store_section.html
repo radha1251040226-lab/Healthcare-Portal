@@ -1,0 +1,112 @@
+{% extends "_shell.html" %}
+{% block title %}{{ info.title }} | Stored Clinical Data{% endblock %}
+{% block page_kicker %}Structured Clinical Store{% endblock %}
+{% block page_heading %}{{ info.title }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div>
+    <h1>{{ info.title }}</h1>
+    <p>{{ info.blurb }} Each clinical category is organized cleanly for fast filtering and inspection.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-white" href="{{ home }}">Back to Dashboard</a>
+    {% if session.get('role') in ['clinician', 'doctor', 'hospital'] %}
+    <a class="btn btn-ghost-light" href="/upload-record">+ Upload Record</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="section-pills">
+  {% for key, item in sections.items() %}
+  <a class="section-pill {{ 'active' if key == section else '' }}" href="/store/{{ key }}">{{ item.title }}</a>
+  {% endfor %}
+</div>
+
+{% if rows %}
+<div class="card">
+  <div class="table-toolbar">
+    <div class="toolbar-group">
+      <div class="search-input">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="storeSearch" type="search" placeholder="Search records in {{ info.title }}…">
+      </div>
+    </div>
+    <span class="badge badge-teal">{{ rows | length }} record(s)</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table" id="storeTable">
+      <thead>
+        <tr>
+          <th class="sortable">Record Type ↕</th>
+          {% if field %}
+          <th class="sortable">{{ info.title }} ↕</th>
+          {% else %}
+          <th class="sortable">Disease ↕</th>
+          <th class="sortable">Medicine ↕</th>
+          <th class="sortable">Treatment ↕</th>
+          <th class="sortable">Duration ↕</th>
+          <th class="sortable">Checkup ↕</th>
+          {% endif %}
+          <th>File</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr data-row data-search="{{ row.record_type }} {{ row.disease }} {{ row.medicine }} {{ row.treatment }} {{ row.treatment_duration }} {{ row.checkup_date }} {{ row.file_name }}">
+          <td><span class="badge badge-teal">{{ row.record_type or 'Record' }}</span></td>
+          {% if field %}
+          <td><strong>{{ row[field] }}</strong></td>
+          {% else %}
+          <td><strong>{{ row.disease or 'Clinical note' }}</strong></td>
+          <td>{{ row.medicine or '—' }}</td>
+          <td>{{ row.treatment or '—' }}</td>
+          <td>{{ row.treatment_duration or '—' }}</td>
+          <td>{{ row.checkup_date or '—' }}</td>
+          {% endif %}
+          <td>
+            <a class="btn btn-outline btn-sm" href="{{ url_for('uploaded_file', filename=row.file_name) }}" target="_blank">Open file</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div id="storeEmpty" class="empty-state" style="display:none;margin:18px;">
+    <h3>No matching records</h3>
+    <p>Try a different search term.</p>
+  </div>
+
+  <div class="table-pager">
+    <span id="storePagerInfo"></span>
+    <div class="pager-btns">
+      <button type="button" class="btn btn-outline btn-sm" id="storePrev">Previous</button>
+      <button type="button" class="btn btn-outline btn-sm" id="storeNext">Next</button>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="empty-state">
+  <h3>Nothing stored in {{ info.title }} yet</h3>
+  <p>Hospital &amp; Doctor staff can upload records from the Add Medical Record page.</p>
+  {% if session.get('role') in ['clinician', 'doctor', 'hospital'] %}
+  <a class="btn btn-primary" href="/upload-record">Upload a Record</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+initDataTable({
+  tableId: 'storeTable',
+  searchId: 'storeSearch',
+  infoId: 'storePagerInfo',
+  prevId: 'storePrev',
+  nextId: 'storeNext',
+  emptyId: 'storeEmpty'
+});
+</script>
+{% endblock %}

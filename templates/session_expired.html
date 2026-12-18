@@ -1,0 +1,23 @@
+{% extends "_shell.html" %}
+{% block title %}Session Expired | HealthCare Portal{% endblock %}
+{% block page_kicker %}Security Timeout{% endblock %}
+{% block page_heading %}Temporary Access Session Expired{% endblock %}
+
+{% block content %}
+<div class="form-card" style="max-width:520px;">
+  <div class="card">
+    <div class="card-head">
+      <h3>5-Minute Access Window Ended</h3>
+      <span class="badge badge-red">Expired</span>
+    </div>
+    <div class="card-body">
+      <div class="alert alert-error">For security, temporary record access automatically expires after 5 minutes.</div>
+      <p style="color:var(--muted);font-size:13.5px;margin-bottom:20px;">Any changes you submitted before expiration remain saved. Enter a new OTP token to resume viewing or editing.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="/check-access" class="btn btn-primary">Enter New OTP Token</a>
+        <a href="/" class="btn btn-outline">Welcome Page</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

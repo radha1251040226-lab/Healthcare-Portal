@@ -1,0 +1,596 @@
+{% extends "_shell.html" %}
+{% block title %}Medical Records | HealthCare Portal{% endblock %}
+{% block page_kicker %}Centralized Health Archive{% endblock %}
+{% block page_heading %}Medical Records{% endblock %}
+
+{% block content %}
+<style>
+  .mr-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+    align-items: center;
+  }
+  .mr-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #dbe4ee);
+    background: var(--surface, #ffffff);
+    color: var(--ink-soft, #475569);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .mr-tab:hover {
+    border-color: var(--primary, #0d9488);
+    color: var(--primary-dark, #0f766e);
+  }
+  .mr-tab.active {
+    background: linear-gradient(135deg, var(--primary-dark, #0f766e), var(--primary, #0d9488));
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+  }
+  .mr-tab.mr-tab-upload {
+    margin-left: auto;
+    border-color: rgba(13, 148, 136, 0.35);
+    color: var(--primary-dark, #0f766e);
+    background: #f0fdfa;
+  }
+  .mr-tab.mr-tab-upload.active {
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  }
+  .mr-count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+    color: inherit;
+  }
+  .mr-tab.active .mr-count {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+  .mr-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line, #dbe4ee);
+    align-items: center;
+    background: #f8fafc;
+  }
+  .mr-filter-bar .search-input {
+    flex: 1;
+    min-width: 210px;
+  }
+  .mr-cell-sub {
+    font-size: 12px;
+    color: var(--muted, #64748b);
+    margin-top: 2px;
+    max-width: 280px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mr-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1200;
+  }
+  .mr-modal-backdrop.open { display: flex; }
+  .mr-modal {
+    background: #ffffff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 620px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+  }
+  .mr-modal-head {
+    padding: 18px 22px;
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .mr-modal-head h3 { margin: 0; font-size: 17px; font-weight: 700; }
+  .mr-modal-close {
+    background: rgba(255, 255, 255, 0.14);
+    border: none;
+    color: #ffffff;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .mr-modal-body { padding: 20px 22px; max-height: 70vh; overflow-y: auto; }
+  .mr-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .mr-detail-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
+  .mr-detail-item.full { grid-column: 1 / -1; }
+  .mr-detail-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 4px; }
+  .mr-detail-val { font-size: 14px; font-weight: 600; color: #0f172a; word-break: break-word; }
+  .mr-modal-foot { padding: 14px 22px; border-top: 1px solid #e2e8f0; background: #f8fafc; display: flex; justify-content: flex-end; gap: 10px; }
+  @media (max-width: 720px) {
+    .mr-tab.mr-tab-upload { margin-left: 0; }
+    .mr-detail-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<section class="page-hero">
+  <div>
+    <h1>Centralized Medical Records</h1>
+    <p>All diagnoses, prescriptions, medical reports, and treatment details decrypted for your account, ordered newest first.</p>
+  </div>
+  <div class="hero-actions">
+    <button type="button" class="btn btn-ghost-light" onclick="window.print()">Print Summary</button>
+    <button type="button" class="btn btn-white" onclick="switchRecordsTab('upload')">+ Upload New Record</button>
+  </div>
+</section>
+
+{% if flash_msg %}
+<div class="alert alert-success" style="margin-bottom:16px;">{{ flash_msg }}</div>
+{% endif %}
+{% if upload_error %}
+<div class="alert alert-error" style="margin-bottom:16px;">{{ upload_error }}</div>
+{% endif %}
+
+<!-- A. MEDICAL SUMMARY OVERVIEW -->
+<section class="kpi-grid" style="margin-bottom:18px;">
+  <div class="kpi-card">
+    <div class="kpi-icon ki-teal">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Total Medical Records</div>
+      <div class="kpi-value">{{ summary.total_records }}</div>
+      <div class="kpi-sub">Chronological encrypted archive</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-indigo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Total Prescriptions</div>
+      <div class="kpi-value">{{ summary.total_prescriptions }}</div>
+      <div class="kpi-sub">Medications &amp; instructions</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-blue">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v4l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Total Lab Reports</div>
+      <div class="kpi-value">{{ summary.total_lab_reports }}</div>
+      <div class="kpi-sub">Lab, blood &amp; imaging studies</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-amber">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Total Consultations</div>
+      <div class="kpi-value">{{ summary.total_consultations }}</div>
+      <div class="kpi-sub">
+        {% if summary.latest_update %}
+          Latest: {{ summary.latest_update.title }} ({{ summary.latest_update.date }})
+        {% else %}
+          No medical updates yet
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORY TABS -->
+<div class="mr-tabs" role="tablist" aria-label="Medical Record Sections">
+  {% for slug, label in categories %}
+  <button type="button"
+          class="mr-tab {{ 'active' if active_tab == slug else '' }}"
+          data-tab="{{ slug }}"
+          role="tab"
+          aria-selected="{{ 'true' if active_tab == slug else 'false' }}"
+          onclick="switchRecordsTab('{{ slug }}')">
+    <span>{{ label }}</span>
+    <span class="mr-count">{{ category_counts.get(slug, 0) }}</span>
+  </button>
+  {% endfor %}
+
+  <button type="button"
+          class="mr-tab mr-tab-upload {{ 'active' if active_tab == 'upload' else '' }}"
+          data-tab="upload"
+          role="tab"
+          aria-selected="{{ 'true' if active_tab == 'upload' else 'false' }}"
+          onclick="switchRecordsTab('upload')">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+    <span>Upload New Record</span>
+  </button>
+</div>
+
+<!-- RECORDS INTERFACE PANEL -->
+<div id="recordsListPanel" {% if active_tab == 'upload' %}style="display:none;"{% endif %}>
+  <div class="card">
+    <div class="card-head">
+      <h3 id="activeSectionHeading">{{ dict(categories).get(active_tab, 'Medical Summary') }}</h3>
+      <span class="badge badge-teal" id="visibleRowCount">{{ records | length }} record(s)</span>
+    </div>
+
+    <!-- SEARCH & MULTI-ATTRIBUTE FILTER BAR -->
+    <div class="mr-filter-bar">
+      <div class="search-input">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="mrSearch" type="search" placeholder="Search diagnosis, medicine, treatment notes, doctor, file…">
+      </div>
+      <select id="mrFilterType" class="filter-select" aria-label="Filter by record type">
+        <option value="">All Record Types</option>
+        {% for t in filters.types %}
+        <option value="{{ t|lower }}">{{ t }}</option>
+        {% endfor %}
+      </select>
+      <select id="mrFilterDisease" class="filter-select" aria-label="Filter by diagnosis">
+        <option value="">All Diagnoses</option>
+        {% for d in filters.diseases %}
+        <option value="{{ d|lower }}">{{ d }}</option>
+        {% endfor %}
+      </select>
+      <select id="mrFilterDoctor" class="filter-select" aria-label="Filter by doctor">
+        <option value="">All Doctors</option>
+        {% for doc in filters.doctors %}
+        <option value="{{ doc|lower }}">{{ doc }}</option>
+        {% endfor %}
+      </select>
+      <select id="mrFilterDate" class="filter-select" aria-label="Filter by date">
+        <option value="">All Dates</option>
+        {% for dt in filters.dates %}
+        <option value="{{ dt|lower }}">{{ dt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {% if records %}
+    <div class="table-wrap">
+      <table class="data-table" id="centralRecordsTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Record Type</th>
+            <th>Diagnosis &amp; History</th>
+            <th>Prescriptions &amp; Dosage</th>
+            <th>Treatment &amp; Follow-Up</th>
+            <th>Doctor / Source</th>
+            <th>Report / Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr data-record-row
+              data-summary="1"
+              data-diagnosis="{{ '1' if r.in_diagnosis else '0' }}"
+              data-prescriptions="{{ '1' if r.in_prescriptions else '0' }}"
+              data-reports="{{ '1' if r.in_reports else '0' }}"
+              data-treatments="{{ '1' if r.in_treatments else '0' }}"
+              data-type="{{ (r.record_type or '')|lower }}"
+              data-disease="{{ (r.disease or '')|lower }}"
+              data-doctor="{{ (r.source_label or '')|lower }}"
+              data-date="{{ (r.display_date or '')|lower }}"
+              data-search="{{ r.record_type }} {{ r.disease }} {{ r.medicine }} {{ r.treatment_duration }} {{ r.treatment }} {{ r.source_label }} {{ r.display_date }} {{ r.file_name }}">
+            <td style="white-space:nowrap;"><strong>{{ r.display_date }}</strong></td>
+            <td><span class="badge badge-teal">{{ r.record_type }}</span></td>
+            <td>
+              <strong>{{ r.disease or 'General clinical entry' }}</strong>
+              {% if r.checkup_date %}<div class="mr-cell-sub">Checkup: {{ r.checkup_date }}</div>{% endif %}
+            </td>
+            <td>
+              <div>{{ r.medicine or '—' }}</div>
+              {% if r.treatment_duration %}<div class="mr-cell-sub">Dosage/Duration: {{ r.treatment_duration }}</div>{% endif %}
+            </td>
+            <td>
+              <div>{{ r.treatment or '—' }}</div>
+            </td>
+            <td>{{ r.source_label }}</td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:nowrap;">
+                <button type="button"
+                        class="btn btn-outline btn-sm"
+                        onclick="openRecordModal(this)"
+                        data-type="{{ r.record_type or 'Medical Record' }}"
+                        data-disease="{{ r.disease or 'Not specified' }}"
+                        data-medicine="{{ r.medicine or 'None' }}"
+                        data-duration="{{ r.treatment_duration or 'Not specified' }}"
+                        data-treatment="{{ r.treatment or 'No treatment notes recorded.' }}"
+                        data-source="{{ r.source_label }}"
+                        data-checkup="{{ r.checkup_date or 'Not recorded' }}"
+                        data-uploaded="{{ r.upload_date or 'Not recorded' }}"
+                        data-fileurl="{{ url_for('uploaded_file', filename=r.file_name) }}">
+                  Details
+                </button>
+                <a class="btn btn-primary btn-sm" href="{{ url_for('uploaded_file', filename=r.file_name) }}" target="_blank">Open File</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <div id="mrEmptyState" class="empty-state" style="{{ 'display:none;' if records else '' }}margin:18px;border-style:dashed;">
+      <div class="empty-state-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <h3>No records available yet</h3>
+      <p>No records match this category or filter criteria yet. Share your Health ID (<strong>{{ session.get('health_id') }}</strong>) with an authorized doctor or upload a record yourself.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="resetRecordFilters()">Reset Filters</button>
+        <button type="button" class="btn btn-primary" onclick="switchRecordsTab('upload')">Upload New Record</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD NEW RECORD PANEL -->
+<div id="uploadRecordPanel" {% if active_tab != 'upload' %}style="display:none;"{% endif %}>
+  <div class="form-card" style="max-width:780px;margin:0 auto;">
+    <div class="card">
+      <div class="card-head">
+        <h3>Upload New Medical Record</h3>
+        <span class="badge badge-green">AES-256-GCM Encrypted</span>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="/my-records" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-section">
+            <div class="form-section-title">1. Record Category &amp; Visit Date</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="patientRecordType">Category *</label>
+                <select id="patientRecordType" name="record_type" required>
+                  {% set chosen = form_data.get('record_type', '') if form_data else '' %}
+                  <option value="" disabled {{ 'selected' if not chosen else '' }}>Select a category…</option>
+                  <option value="Lab Report" {{ 'selected' if chosen == 'Lab Report' else '' }}>Lab Report</option>
+                  <option value="Blood Report" {{ 'selected' if chosen == 'Blood Report' else '' }}>Blood Report</option>
+                  <option value="Prescription" {{ 'selected' if chosen == 'Prescription' else '' }}>Prescription</option>
+                  <option value="Consultation Record" {{ 'selected' if chosen == 'Consultation Record' else '' }}>Consultation Record</option>
+                  <option value="X-Ray / Scan" {{ 'selected' if chosen == 'X-Ray / Scan' else '' }}>X-Ray / Scan / ECG</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="patientCheckupDate">Checkup / Report Date</label>
+                <input id="patientCheckupDate" type="date" name="checkup_date"
+                       value="{{ form_data.get('checkup_date', '') if form_data else '' }}">
+              </div>
+              <div class="form-group full">
+                <label for="patientDisease">Diagnosis / Observation</label>
+                <input id="patientDisease" type="text" name="disease"
+                       value="{{ form_data.get('disease', '') if form_data else '' }}"
+                       placeholder="Primary diagnosis, condition, or report title">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title">2. Medicines &amp; Treatment Instructions</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="patientMedicine">Prescribed Medicine</label>
+                <input id="patientMedicine" type="text" name="medicine"
+                       value="{{ form_data.get('medicine', '') if form_data else '' }}"
+                       placeholder="e.g. Amoxicillin 500mg">
+              </div>
+              <div class="form-group">
+                <label for="patientDuration">Dosage / Duration</label>
+                <input id="patientDuration" type="text" name="treatment_duration"
+                       value="{{ form_data.get('treatment_duration', '') if form_data else '' }}"
+                       placeholder="e.g. Twice daily for 5 days">
+              </div>
+              <div class="form-group full">
+                <label for="patientTreatment">Treatment &amp; Follow-Up Instructions</label>
+                <textarea id="patientTreatment" name="treatment" rows="3"
+                          placeholder="Recommended care, procedure notes, or follow-up instructions">{{ form_data.get('treatment', '') if form_data else '' }}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title">3. Medical Report Attachment *</div>
+            <div class="file-drop">
+              <input type="file" name="medical_file" id="patientMedicalFile" required>
+              <div class="form-hint" id="patientSelectedFileHint">
+                Attach PDF, PNG, JPG, or report file. Clinical text fields are encrypted with AES-256-GCM before saving.
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-outline" onclick="switchRecordsTab('summary')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Encrypt &amp; Save Record</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECORD DETAILS MODAL -->
+<div class="mr-modal-backdrop" id="recordDetailModal" onclick="if(event.target===this) closeRecordModal();">
+  <div class="mr-modal" role="dialog" aria-modal="true" aria-labelledby="modalRecTitle">
+    <div class="mr-modal-head">
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.8;" id="modalRecTypeLabel">Medical Record</div>
+        <h3 id="modalRecTitle">Record Details</h3>
+      </div>
+      <button type="button" class="mr-modal-close" onclick="closeRecordModal()" aria-label="Close">&times;</button>
+    </div>
+    <div class="mr-modal-body">
+      <div class="mr-detail-grid">
+        <div class="mr-detail-item">
+          <div class="mr-detail-label">Doctor / Source</div>
+          <div class="mr-detail-val" id="modalRecSource">—</div>
+        </div>
+        <div class="mr-detail-item">
+          <div class="mr-detail-label">Checkup Date</div>
+          <div class="mr-detail-val" id="modalRecCheckup">—</div>
+        </div>
+        <div class="mr-detail-item">
+          <div class="mr-detail-label">Prescribed Medicine</div>
+          <div class="mr-detail-val" id="modalRecMedicine">—</div>
+        </div>
+        <div class="mr-detail-item">
+          <div class="mr-detail-label">Dosage &amp; Duration</div>
+          <div class="mr-detail-val" id="modalRecDuration">—</div>
+        </div>
+        <div class="mr-detail-item full">
+          <div class="mr-detail-label">Treatment, Procedures &amp; Follow-Up</div>
+          <div class="mr-detail-val" id="modalRecTreatment" style="font-weight:500;line-height:1.55;">—</div>
+        </div>
+        <div class="mr-detail-item full">
+          <div class="mr-detail-label">Uploaded Timestamp</div>
+          <div class="mr-detail-val" id="modalRecUploaded">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="mr-modal-foot">
+      <button type="button" class="btn btn-outline" onclick="closeRecordModal()">Close</button>
+      <a class="btn btn-primary" id="modalRecFileLink" href="#" target="_blank">Open Attached File</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SECTION_NAMES = {
+  {% for slug, label in categories %}
+  "{{ slug }}": "{{ label }}",
+  {% endfor %}
+  "upload": "Upload New Record"
+};
+
+let currentTab = "{{ active_tab or 'summary' }}";
+
+function applyRecordFilters() {
+  const rows = Array.from(document.querySelectorAll('tr[data-record-row]'));
+  const q = (document.getElementById('mrSearch')?.value || '').trim().toLowerCase();
+  const fType = (document.getElementById('mrFilterType')?.value || '').trim().toLowerCase();
+  const fDisease = (document.getElementById('mrFilterDisease')?.value || '').trim().toLowerCase();
+  const fDoctor = (document.getElementById('mrFilterDoctor')?.value || '').trim().toLowerCase();
+  const fDate = (document.getElementById('mrFilterDate')?.value || '').trim().toLowerCase();
+
+  let shown = 0;
+  rows.forEach(function (row) {
+    const inSection = row.getAttribute('data-' + currentTab) === '1';
+    const hay = (row.dataset.search || '').toLowerCase();
+    const okQ = !q || hay.indexOf(q) !== -1;
+    const okType = !fType || (row.dataset.type || '') === fType;
+    const okDis = !fDisease || (row.dataset.disease || '') === fDisease;
+    const okDoc = !fDoctor || (row.dataset.doctor || '') === fDoctor;
+    const okDate = !fDate || (row.dataset.date || '') === fDate;
+
+    const visible = inSection && okQ && okType && okDis && okDoc && okDate;
+    row.style.display = visible ? '' : 'none';
+    if (visible) shown += 1;
+  });
+
+  const countEl = document.getElementById('visibleRowCount');
+  if (countEl) countEl.textContent = shown + ' record(s)';
+
+  const emptyEl = document.getElementById('mrEmptyState');
+  if (emptyEl) emptyEl.style.display = shown === 0 ? '' : 'none';
+}
+
+function switchRecordsTab(slug) {
+  currentTab = slug;
+  document.querySelectorAll('.mr-tab').forEach(function (btn) {
+    const active = btn.getAttribute('data-tab') === slug;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+
+  const listPanel = document.getElementById('recordsListPanel');
+  const uploadPanel = document.getElementById('uploadRecordPanel');
+  const heading = document.getElementById('activeSectionHeading');
+
+  if (slug === 'upload') {
+    if (listPanel) listPanel.style.display = 'none';
+    if (uploadPanel) uploadPanel.style.display = '';
+  } else {
+    if (uploadPanel) uploadPanel.style.display = 'none';
+    if (listPanel) listPanel.style.display = '';
+    if (heading) heading.textContent = SECTION_NAMES[slug] || 'Medical Summary';
+    applyRecordFilters();
+  }
+}
+
+function resetRecordFilters() {
+  ['mrSearch', 'mrFilterType', 'mrFilterDisease', 'mrFilterDoctor', 'mrFilterDate'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  switchRecordsTab('summary');
+}
+
+['mrSearch', 'mrFilterType', 'mrFilterDisease', 'mrFilterDoctor', 'mrFilterDate'].forEach(function (id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener(id === 'mrSearch' ? 'input' : 'change', applyRecordFilters);
+  }
+});
+
+function openRecordModal(btn) {
+  document.getElementById('modalRecTypeLabel').textContent = btn.dataset.type || 'Medical Record';
+  document.getElementById('modalRecTitle').textContent = btn.dataset.disease || btn.dataset.type || 'Record Details';
+  document.getElementById('modalRecSource').textContent = btn.dataset.source || '—';
+  document.getElementById('modalRecCheckup').textContent = btn.dataset.checkup || '—';
+  document.getElementById('modalRecMedicine').textContent = btn.dataset.medicine || 'None';
+  document.getElementById('modalRecDuration').textContent = btn.dataset.duration || 'Not specified';
+  document.getElementById('modalRecTreatment').textContent = btn.dataset.treatment || 'No treatment notes recorded.';
+  document.getElementById('modalRecUploaded').textContent = (btn.dataset.uploaded || '—').slice(0, 19);
+  document.getElementById('modalRecFileLink').href = btn.dataset.fileurl || '#';
+  document.getElementById('recordDetailModal').classList.add('open');
+}
+
+function closeRecordModal() {
+  document.getElementById('recordDetailModal').classList.remove('open');
+}
+
+const fileInput = document.getElementById('patientMedicalFile');
+const fileHint = document.getElementById('patientSelectedFileHint');
+if (fileInput && fileHint) {
+  fileInput.addEventListener('change', function () {
+    if (this.files && this.files[0]) {
+      fileHint.textContent = 'Selected file: ' + this.files[0].name;
+    }
+  });
+}
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeRecordModal();
+});
+
+if (currentTab !== 'upload') {
+  applyRecordFilters();
+}
+</script>
+{% endblock %}

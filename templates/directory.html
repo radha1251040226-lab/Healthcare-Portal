@@ -1,0 +1,216 @@
+{% extends "_shell.html" %}
+{% block title %}Patient Identity Verification | HealthCare Portal{% endblock %}
+{% block page_kicker %}Privacy &amp; Identity Gate{% endblock %}
+{% block page_heading %}Patient Identity Verification{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div>
+    <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,0.2);border:1px solid rgba(167,243,208,0.4);padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:12px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      Privacy Protected
+    </div>
+    <h1>Patient Identity Verification</h1>
+    <p>Patient identities, Health IDs, and medical records are strictly confidential and never publicly listed. Authenticate and verify your own Health ID with a one-time password (OTP) to access your records.</p>
+  </div>
+  <div class="hero-actions">
+    {% if identity_verified %}
+    <a class="btn btn-white" href="/my-records">Open My Medical Records →</a>
+    {% elif not session.get('user_id') %}
+    <a class="btn btn-white" href="/login">Sign In to Verify</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid-main-side">
+  <div style="display:flex;flex-direction:column;gap:22px;">
+    {% if error_msg %}
+    <div class="alert alert-error">{{ error_msg }}</div>
+    {% endif %}
+    {% if info_msg %}
+    <div class="alert alert-info">{{ info_msg }}</div>
+    {% endif %}
+
+    {% if identity_verified %}
+    <div class="card">
+      <div class="card-head">
+        <h3>Identity Verified</h3>
+        <span class="badge badge-green">Session Unlocked</span>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-success">Your patient identity has been verified via OTP. You may now view your encrypted medical records and stored clinical data.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-primary" href="/my-records">View My Medical Records</a>
+          <a class="btn btn-outline" href="/store">Open Stored Clinical Data</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if not session.get('user_id') %}
+    <div class="alert alert-info">
+      Sign in to your patient account first to initiate Health ID and OTP verification. <a href="/login" style="font-weight:700;text-decoration:underline;margin-left:6px;">Sign In →</a>
+    </div>
+    {% endif %}
+
+    {% if session.get('user_id') and session.get('role') not in ['patient', 'admin'] %}
+    <!-- CLINICIAN / ACCESSOR NOTICE -->
+    <div class="card">
+      <div class="card-head">
+        <h3>Authorized Clinical &amp; Accessor Workflow</h3>
+        <span class="badge badge-blue">Role Protected</span>
+      </div>
+      <div class="card-body">
+        <p style="color:var(--muted);font-size:13.5px;margin-bottom:18px;">
+          Patient self-verification is restricted to the patient owning the Health ID. As a <strong>{{ session.get('role') | capitalize }}</strong>, you must request patient consent and enter the patient-approved OTP token.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-primary" href="/request-access">Request Patient Access</a>
+          <a class="btn btn-outline" href="/check-access">Enter Patient OTP Token</a>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <!-- STEP 1: ENTER OWN HEALTH ID -->
+    <div class="card">
+      <div class="card-head">
+        <h3>Step 1: Verify Your Health ID</h3>
+        <span class="badge badge-teal">Privacy Protected</span>
+      </div>
+      <div class="card-body">
+        <p style="color:var(--muted);font-size:13.5px;margin-bottom:16px;">
+          Enter your personal Health ID to receive a 6-digit verification OTP at your registered email address. Only your own Health ID can be verified.
+        </p>
+        <form method="POST" action="/directory">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="send_otp">
+          <div class="form-group">
+            <label for="verifyHealthId">Your Health ID *</label>
+            <input id="verifyHealthId" type="text" name="health_id" value="{{ prefill_health_id or '' }}" placeholder="Enter your Health ID (e.g. HID-2026-XXXXXX)" required autocomplete="off">
+          </div>
+          <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Verify Identity &amp; Send OTP</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- STEP 2: OTP VERIFICATION SECTION -->
+    <div class="card" style="{{ 'border-color: var(--primary); box-shadow: var(--shadow);' if otp_pending else '' }}">
+      <div class="card-head">
+        <h3>Step 2: OTP Verification</h3>
+        {% if otp_pending %}
+        <span class="badge badge-amber">OTP Active (5 min)</span>
+        {% else %}
+        <span class="badge badge-gray">Awaiting Step 1</span>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if otp_pending and masked_email %}
+        <div class="alert alert-info" style="margin-bottom:14px;">
+          OTP dispatched to registered email <strong>{{ masked_email }}</strong>. Enter the 6-digit code below within 5 minutes.
+        </div>
+        {% else %}
+        <p style="color:var(--muted);font-size:13.5px;margin-bottom:16px;">
+          Enter the 6-digit one-time password sent to your registered email address to unlock your encrypted medical records.
+        </p>
+        {% endif %}
+        <form method="POST" action="/directory">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="verify_otp">
+          <div class="form-group">
+            <label for="verifyOtpInput">6-Digit OTP Code *</label>
+            <input id="verifyOtpInput" type="text" name="otp" placeholder="123456" maxlength="6" pattern="\d{6}" required autocomplete="one-time-code"
+                   style="font-family:'Courier New',monospace;font-size:20px;font-weight:800;letter-spacing:.2em;text-align:center;">
+          </div>
+          <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div></div>
+            <button type="submit" class="btn btn-primary">Verify OTP &amp; Access Records</button>
+          </div>
+        </form>
+        {% if otp_pending or prefill_health_id %}
+        <form method="POST" action="/directory" style="margin-top:12px;display:flex;justify-content:flex-start;align-items:center;gap:10px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="resend_otp">
+          <input type="hidden" name="health_id" value="{{ prefill_health_id or '' }}">
+          <button type="submit" class="btn btn-outline btn-sm" id="resendOtpBtn" {{ 'disabled' if cooldown_seconds and cooldown_seconds > 0 else '' }}>
+            {% if cooldown_seconds and cooldown_seconds > 0 %}
+              Resend OTP ({{ cooldown_seconds }}s)
+            {% else %}
+              Resend OTP
+            {% endif %}
+          </button>
+          <span class="form-hint" id="resendHintText">60-second cooldown between OTP requests.</span>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- SECURITY & CONFIDENTIALITY SIDEBAR -->
+  <aside style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card">
+      <div class="card-head">
+        <h3>Confidentiality &amp; Security</h3>
+        <span class="badge badge-green">Privacy Protected</span>
+      </div>
+      <div class="card-body">
+        <p style="font-size:13px;color:var(--ink-soft);line-height:1.65;margin-bottom:14px;">
+          Patient medical records and identity details are strictly confidential. Public listing of patient names, Health IDs, or registration dates is disabled to prevent unauthorized exposure.
+        </p>
+        <div class="kv-list">
+          <div class="kv-row"><span class="kv-label">Directory Listing</span><span class="kv-val"><span class="badge badge-green">Disabled</span></span></div>
+          <div class="kv-row"><span class="kv-label">Identity Check</span><span class="kv-val">Health ID + 6-Digit OTP</span></div>
+          <div class="kv-row"><span class="kv-label">Record Encryption</span><span class="kv-val">AES-256-GCM</span></div>
+          <div class="kv-row"><span class="kv-label">Abuse Protection</span><span class="kv-val">Rate-Limited &amp; Audited</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Access Policy</h3></div>
+      <div class="card-body">
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <strong>Patients</strong>
+            <div class="form-hint">Access only their own records after Health ID &amp; OTP verification.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot blue"></div>
+            <strong>Doctors &amp; Hospitals</strong>
+            <div class="form-hint">Access only authorized patients via upload ownership or patient-approved OTP.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot amber"></div>
+            <strong>Administrators</strong>
+            <div class="form-hint">Manage users and audit alerts from the restricted Admin Console.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var remain = {{ cooldown_seconds | default(0) | int }};
+  var btn = document.getElementById('resendOtpBtn');
+  if (!btn || remain <= 0) return;
+  var tick = setInterval(function () {
+    remain -= 1;
+    if (remain <= 0) {
+      btn.disabled = false;
+      btn.textContent = 'Resend OTP';
+      clearInterval(tick);
+    } else {
+      btn.disabled = true;
+      btn.textContent = 'Resend OTP (' + remain + 's)';
+    }
+  }, 1000);
+})();
+</script>
+{% endblock %}

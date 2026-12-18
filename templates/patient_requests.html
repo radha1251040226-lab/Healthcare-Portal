@@ -1,0 +1,185 @@
+{% extends "_shell.html" %}
+{% block title %}Notifications &amp; Consent | HealthCare Portal{% endblock %}
+{% block page_kicker %}Consent &amp; Security Alerts{% endblock %}
+{% block page_heading %}Notifications &amp; Access Activity{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div>
+    <h1>Consent Requests &amp; Security Activity</h1>
+    <p>Approve, reject, or revoke doctor and government authority authorizations, and monitor recent security activity on your Health ID.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-white" href="/patient-dashboard">Patient Dashboard</a>
+  </div>
+</section>
+
+<!-- CONSENT SUMMARY STRIP -->
+<section class="kpi-grid" style="margin-bottom:20px;">
+  <div class="kpi-card">
+    <div class="kpi-icon ki-amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+    <div><div class="kpi-label">Pending Approvals</div><div class="kpi-value">{{ consent_summary.pending if consent_summary else 0 }}</div></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg></div>
+    <div><div class="kpi-label">Approved / Active</div><div class="kpi-value">{{ consent_summary.approved if consent_summary else 0 }}</div></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
+    <div><div class="kpi-label">Rejected Requests</div><div class="kpi-value">{{ consent_summary.rejected if consent_summary else 0 }}</div></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-indigo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+    <div><div class="kpi-label">Revoked Sessions</div><div class="kpi-value">{{ consent_summary.revoked if consent_summary else 0 }}</div></div>
+  </div>
+</section>
+
+{% if flash_msg %}
+<div class="alert alert-success" style="margin-bottom:16px;">{{ flash_msg }}</div>
+{% endif %}
+{% if error_msg %}
+<div class="alert alert-error" style="margin-bottom:16px;">{{ error_msg }}</div>
+{% endif %}
+
+{% if access_requests %}
+<div class="card">
+  <div class="table-toolbar">
+    <div class="toolbar-group">
+      <div class="search-input">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="reqSearch" type="search" placeholder="Search requester, purpose, permission…">
+      </div>
+      <select id="reqStatusFilter" class="filter-select">
+        <option value="">All Statuses</option>
+        <option value="pending">Pending</option>
+        <option value="otp_sent">OTP Sent</option>
+        <option value="approved">Approved</option>
+        <option value="active">Active</option>
+        <option value="denied">Denied</option>
+        <option value="revoked">Revoked</option>
+      </select>
+    </div>
+    <span class="badge badge-teal">{{ access_requests | length }} total</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table" id="reqTable">
+      <thead>
+        <tr>
+          <th class="sortable">Requester ↕</th>
+          <th class="sortable">Health ID ↕</th>
+          <th class="sortable">Purpose ↕</th>
+          <th class="sortable">Permission ↕</th>
+          <th class="sortable">Status ↕</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in access_requests %}
+        <tr data-row data-filter="{{ req.status|lower }}" data-search="{{ req.doctor_name }} {{ req.health_id }} {{ req.purpose }} {{ req.permission }} {{ req.status }}">
+          <td><strong>{{ req.doctor_name }}</strong></td>
+          <td><span class="badge badge-gray">{{ req.health_id }}</span></td>
+          <td>{{ req.purpose }}</td>
+          <td><span class="badge badge-indigo">{{ req.permission or 'READ' }}</span></td>
+          <td>
+            {% if req.status == 'active' %}<span class="badge badge-green">Active Session</span>
+            {% elif req.status == 'approved' %}<span class="badge badge-teal">Approved (Awaiting OTP)</span>
+            {% elif req.status in ['pending', 'otp_sent'] %}<span class="badge badge-amber">Awaiting Your Approval</span>
+            {% elif req.status == 'revoked' %}<span class="badge badge-red">Revoked</span>
+            {% elif req.status == 'denied' %}<span class="badge badge-red">Rejected</span>
+            {% else %}<span class="badge badge-gray">{{ req.status | capitalize }}</span>{% endif %}
+          </td>
+          <td>
+            {% if req.status in ['pending', 'otp_sent'] %}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <form method="POST" action="{{ url_for('approve', request_id=req.id) }}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="otp" maxlength="6" pattern="\d{6}" placeholder="6-digit OTP" required
+                       style="width:112px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-family:'Courier New',monospace;font-weight:700;text-align:center;">
+                <button type="submit" class="btn btn-primary btn-sm">Verify OTP &amp; Approve</button>
+              </form>
+              <form method="POST" action="{{ url_for('deny', request_id=req.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger-outline btn-sm">Reject</button>
+              </form>
+            </div>
+            {% elif req.status in ['approved', 'active'] and not req.revoked_at %}
+            <form method="POST" action="{{ url_for('revoke', request_id=req.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger-outline btn-sm">Revoke Access</button>
+            </form>
+            {% else %}
+            <span class="form-hint">Closed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div id="reqEmpty" class="empty-state" style="display:none;margin:18px;">
+    <h3>No matching requests</h3>
+    <p>Try another filter or search query.</p>
+  </div>
+
+  <div class="table-pager">
+    <span id="reqPagerInfo"></span>
+    <div class="pager-btns">
+      <button type="button" class="btn btn-outline btn-sm" id="reqPrev">Previous</button>
+      <button type="button" class="btn btn-outline btn-sm" id="reqNext">Next</button>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="empty-state">
+  <h3>No Access Requests</h3>
+  <p>You currently have no requests for your medical records.</p>
+  <a class="btn btn-primary" href="/patient-dashboard">Back to Dashboard</a>
+</div>
+{% endif %}
+
+<!-- RECENT SECURITY & AUTHORIZATION ACTIVITY -->
+<div class="card" style="margin-top:24px;">
+  <div class="card-head">
+    <h3>Recent Security &amp; Account Activity</h3>
+    <span class="badge badge-blue">Audit Log</span>
+  </div>
+  <div class="card-body">
+    {% if security_activity %}
+    <div class="timeline">
+      {% for act in security_activity %}
+      <div class="timeline-item">
+        <div class="timeline-dot {{ 'blue' if act.success else '' }}"></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="badge {{ 'badge-blue' if act.success else 'badge-red' }}">{{ act.action }}</span>
+          <span style="font-size:12px;color:var(--muted);">{{ act.created_at.strftime('%d %b %Y, %I:%M %p') if act.created_at else '' }}</span>
+        </div>
+        <div style="font-size:13.5px;font-weight:700;margin-top:4px;">{{ act.performer_name or 'System' }}</div>
+        <div style="font-size:12.5px;color:var(--muted);">{{ act.details or '' }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:26px;">
+      <h3>No security events logged yet</h3>
+      <p>OTP dispatches, patient approvals, rejections, revocations, and record access appear here automatically.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+initDataTable({
+  tableId: 'reqTable',
+  searchId: 'reqSearch',
+  filterId: 'reqStatusFilter',
+  infoId: 'reqPagerInfo',
+  prevId: 'reqPrev',
+  nextId: 'reqNext',
+  emptyId: 'reqEmpty'
+});
+</script>
+{% endblock %}

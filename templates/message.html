@@ -1,0 +1,22 @@
+{% extends "_shell.html" %}
+{% block title %}{{ title }} | HealthCare Portal{% endblock %}
+{% block page_kicker %}{{ 'Completed' if ok else 'Notice' }}{% endblock %}
+{% block page_heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="form-card" style="max-width:580px;">
+  <div class="card">
+    <div class="card-head">
+      <h3>{{ title }}</h3>
+      <span class="badge {{ 'badge-green' if ok else 'badge-amber' }}">{{ 'Success' if ok else 'Attention' }}</span>
+    </div>
+    <div class="card-body">
+      <div class="alert {{ 'alert-success' if ok else 'alert-info' }}">{{ message }}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="{{ back or '/' }}">Continue</a>
+        <a class="btn btn-outline" href="/">Welcome Page</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

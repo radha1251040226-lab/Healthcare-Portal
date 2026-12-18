@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Sign In | Healthcare Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; display: flex; background: #f4f7fb; color: #0f172a; }
+    .left {
+      flex: 1; background: linear-gradient(155deg, #0f172a 0%, #134e4a 52%, #0d9488 100%);
+      color: #fff; padding: 56px 52px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; margin-bottom: 44px; text-decoration: none; color: #fff; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.16); display: grid; place-items: center; }
+    .left h1 { font-size: clamp(28px, 3vw, 40px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 14px; }
+    .left p { color: rgba(255,255,255,.78); font-size: 14.5px; max-width: 380px; line-height: 1.65; margin-bottom: 32px; }
+    .feat-list { display: flex; flex-direction: column; gap: 12px; max-width: 400px; }
+    .feat-item { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px 16px; font-size: 13px; }
+    .right { width: 470px; flex-shrink: 0; background: #fff; padding: 52px 46px; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid #e2e8f0; }
+    .right h2 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+    .right .sub { font-size: 13.5px; color: #64748b; margin-bottom: 20px; }
+    .role-pill { display: inline-flex; padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; margin-bottom: 16px; width: fit-content; }
+    .err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 600; margin-bottom: 18px; }
+    .fg { margin-bottom: 16px; }
+    .fg label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .fg input { width: 100%; padding: 11px 13px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 14px; font-family: inherit; }
+    .fg input:focus { outline: none; border-color: #0d9488; box-shadow: 0 0 0 3px rgba(13,148,136,.12); }
+    .row-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 13px; color: #475569; }
+    .sign-btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: linear-gradient(135deg, #0f766e, #0d9488); color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .foot { text-align: center; margin-top: 22px; font-size: 13px; color: #64748b; }
+    .foot a { color: #0f766e; font-weight: 700; text-decoration: none; }
+    @media (max-width: 860px) { body { flex-direction: column; } .left { padding: 34px 24px; } .feat-list { display: none; } .right { width: 100%; padding: 34px 24px; border-left: none; } }
+  </style>
+</head>
+<body>
+  <div class="left">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:40px;">
+      <a href="{{ back_url or '/' }}" title="Go Back" aria-label="Go Back" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;display:grid;place-items:center;text-decoration:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </a>
+      <a class="brand" href="/" style="margin-bottom:0;"><div class="brand-mark">♥</div>Healthcare Portal</a>
+    </div>
+    <h1>Your Health, Your Records, Your Control.</h1>
+    <p>Sign in with your role credentials to verify identity, access encrypted records, or manage authorized care workflows.</p>
+    <div class="feat-list">
+      <div class="feat-item"><strong>AES-256-GCM Encryption</strong> — Clinical fields encrypted at rest</div>
+      <div class="feat-item"><strong>OTP Identity Verification</strong> — Patients verify before viewing records</div>
+      <div class="feat-item"><strong>Strict Role Isolation</strong> — Each role sees only its own services</div>
+    </div>
+  </div>
+  <div class="right">
+    {% if prefill_role == 'patient' %}
+      <span class="role-pill">Patient Sign In</span>
+      <h2>Patient Sign In</h2>
+    {% elif prefill_role == 'doctor' %}
+      <span class="role-pill" style="background:#eff6ff;color:#2563eb;border-color:#bfdbfe;">Doctor / Healthcare Professional</span>
+      <h2>Doctor Sign In</h2>
+    {% elif prefill_role == 'authority' %}
+      <span class="role-pill" style="background:#fffbeb;color:#d97706;border-color:#fde68a;">Government Authority</span>
+      <h2>Authority Sign In</h2>
+    {% else %}
+      <h2>Sign In</h2>
+    {% endif %}
+    <p class="sub">Sign in with your registered email account (OTPs are sent to your email). <a href="/#roles" style="color:#0f766e;font-weight:700;text-decoration:none;">Change role</a></p>
+
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+    <form method="POST" action="/login" id="loginForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="fg">
+        <label for="emailInput">Email Address</label>
+        <input type="email" name="email" id="emailInput" value="{{ prefill_email or '' }}" placeholder="you@example.com" required autocomplete="email">
+      </div>
+      <div class="fg">
+        <label for="pwdInput">Password</label>
+        <div style="display:flex;gap:8px;">
+          <input type="password" name="password" id="pwdInput" placeholder="Enter your password" required autocomplete="current-password" style="flex:1;">
+          <button type="button" onclick="togglePwd()" style="padding:0 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;cursor:pointer;font-size:12px;font-weight:600;">Show</button>
+        </div>
+      </div>
+      <div class="row-between">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="remember"> Remember me</label>
+        <a href="/help" style="color:#0f766e;text-decoration:none;font-weight:600;">Need help?</a>
+      </div>
+      <button type="submit" class="sign-btn" id="signBtn">Sign In →</button>
+    </form>
+
+    <div class="foot">Don't have an account? <a href="/register{% if prefill_role %}?role={{ prefill_role }}{% endif %}">Create Account</a></div>
+  </div>
+  <script>
+    function togglePwd() {
+      const inp = document.getElementById('pwdInput');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+  </script>
+</body>
+</html>

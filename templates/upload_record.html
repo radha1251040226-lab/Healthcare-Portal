@@ -1,0 +1,254 @@
+{% extends "_shell.html" %}
+{% block title %}Add Medical Record | HealthCare Portal{% endblock %}
+{% block page_kicker %}Clinical Documentation{% endblock %}
+{% block page_heading %}Upload &amp; Encrypt Medical Record{% endblock %}
+
+{% block content %}
+<div class="form-card" style="max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:20px;">
+  {% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+  {% if info_msg %}
+  <div class="alert alert-info">{{ info_msg }}</div>
+  {% endif %}
+
+  <!-- MANDATORY PATIENT OTP AUTHORIZATION WORKFLOW -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h3>Patient Consent &amp; OTP Verification</h3>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">
+          Upload remains locked until the patient approves your request and their 6-digit OTP is verified.
+        </div>
+      </div>
+      <span class="badge {{ auth_ctx.status_badge if auth_ctx else 'badge-gray' }}">
+        {{ auth_ctx.status_label if auth_ctx else 'Awaiting patient verification' }}
+      </span>
+    </div>
+    <div class="card-body">
+      {% if auth_ctx and auth_ctx.unlocked %}
+      <div class="alert alert-success" style="margin-bottom:14px;">
+        <strong>Authorization successful:</strong> Patient <strong>{{ auth_ctx.health_id }}</strong> has approved this upload session.
+        The medical record form below is now unlocked until {{ auth_ctx.active_auth.authorized_until }}.
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+        <form method="POST" action="{{ url_for('revoke', request_id=auth_ctx.active_auth.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline btn-sm">End Upload Authorization</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="form-grid" style="align-items:start;">
+        <!-- STEP 1: HEALTH ID & SEND OTP -->
+        <div class="form-section" style="margin-bottom:0;">
+          <div class="form-section-title">Step 1: Verify Patient &amp; Send OTP</div>
+          <form method="POST" action="/upload-record">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="send_otp">
+            <div class="form-group">
+              <label for="verifyHealthIdInput">Patient Health ID *</label>
+              <input id="verifyHealthIdInput" type="text" name="health_id"
+                     value="{{ prefill_health_id or '' }}"
+                     placeholder="HID-2026-XXXXXX" required autocomplete="off">
+              <span class="form-hint">Private patient details remain hidden. An OTP is sent to the patient's registered email.</span>
+            </div>
+            <div class="form-group" style="margin-top:10px;">
+              <label for="verifyPurposeInput">Reason for Record Upload</label>
+              <input id="verifyPurposeInput" type="text" name="purpose"
+                     value="{{ (form_data.get('purpose') if form_data else '') or 'Clinical checkup & record upload' }}"
+                     placeholder="e.g. Lab report upload after consultation">
+            </div>
+            <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="submit" class="btn btn-primary btn-sm">Verify Patient &amp; Send OTP</button>
+            </div>
+          </form>
+
+          {% if auth_ctx and auth_ctx.pending_req %}
+          <form method="POST" action="/upload-record" style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="resend_otp">
+            <input type="hidden" name="health_id" value="{{ auth_ctx.health_id }}">
+            <button type="submit" class="btn btn-outline btn-sm" id="uploadResendOtpBtn"
+                    {{ 'disabled' if auth_ctx.cooldown_seconds and auth_ctx.cooldown_seconds > 0 else '' }}>
+              {% if auth_ctx.cooldown_seconds and auth_ctx.cooldown_seconds > 0 %}
+                Resend OTP ({{ auth_ctx.cooldown_seconds }}s)
+              {% else %}
+                Resend OTP
+              {% endif %}
+            </button>
+            {% if auth_ctx.masked_email %}
+            <span class="form-hint">Sent to {{ auth_ctx.masked_email }}</span>
+            {% endif %}
+          </form>
+          {% endif %}
+        </div>
+
+        <!-- STEP 2: PATIENT OTP APPROVAL STATUS -->
+        <div class="form-section" style="margin-bottom:0;">
+          <div class="form-section-title">Step 2: Patient OTP Approval Status</div>
+          <p class="form-hint" style="margin-bottom:12px;">
+            Status: <strong>{{ auth_ctx.status_label if auth_ctx else 'Awaiting patient verification' }}</strong>.
+            The patient receives the 6-digit OTP at their registered email and approves access from their portal. Once approved, click below to unlock the form.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-primary btn-sm" href="/upload-record">Check Approval &amp; Unlock Form</a>
+          </div>
+          {% if auth_ctx and auth_ctx.pending_req and auth_ctx.status_label == 'OTP sent' %}
+          <form method="POST" action="/upload-record" style="margin-top:12px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="verify_otp">
+            <input type="hidden" name="request_id" value="{{ auth_ctx.pending_req.id }}">
+            <div class="form-group">
+              <label for="uploadOtpInput">Optional Doctor-Side 6-Digit OTP Entry</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input id="uploadOtpInput" type="text" name="otp" maxlength="6" pattern="\d{6}" placeholder="123456" autocomplete="one-time-code"
+                       style="max-width:140px;font-family:'Courier New',monospace;font-size:16px;font-weight:800;letter-spacing:.15em;text-align:center;">
+                <button type="submit" class="btn btn-outline btn-sm">Verify OTP</button>
+              </div>
+            </div>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- EXISTING UPLOAD FORM (DISABLED UNTIL PATIENT AUTHORIZATION IS SUCCESSFUL) -->
+  <div class="card" style="{{ '' if auth_ctx and auth_ctx.unlocked else 'opacity:0.65;' }}">
+    <div class="card-head">
+      <h3>New Patient Medical Record</h3>
+      <span class="badge badge-green">AES-256-GCM Encrypted</span>
+    </div>
+    <div class="card-body">
+      {% if not (auth_ctx and auth_ctx.unlocked) %}
+      <div class="alert alert-info" style="margin-bottom:16px;">
+        Upload form locked ({{ auth_ctx.status_label if auth_ctx else 'Awaiting patient verification' }}). Complete patient OTP authorization above to enable submission.
+      </div>
+      {% endif %}
+
+      <form method="POST" action="/upload-record" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="upload_record">
+        <fieldset {{ '' if auth_ctx and auth_ctx.unlocked else 'disabled' }} style="border:none;padding:0;margin:0;">
+          <!-- SECTION 1: PATIENT & CLINICIAN -->
+          <div class="form-section">
+            <div class="form-section-title">1. Patient &amp; Clinician Identification</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="healthIdInput">Patient Health ID *</label>
+                <input id="healthIdInput" type="text" name="health_id"
+                       value="{{ auth_ctx.health_id if auth_ctx and auth_ctx.unlocked else '' }}"
+                       placeholder="Verified automatically after OTP" readonly required>
+                <span class="form-hint">Locked to the patient authorized by OTP verification.</span>
+              </div>
+              <div class="form-group">
+                <label for="doctorIdInput">Clinician / Doctor ID</label>
+                <input id="doctorIdInput" type="number" name="doctor_id" value="{{ doctor_id }}" readonly>
+                <span class="form-hint">Automatically linked to your signed-in clinician account.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 2: VISIT & DIAGNOSIS -->
+          <div class="form-section">
+            <div class="form-section-title">2. Clinical Visit &amp; Diagnosis</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="recordTypeInput">Record Type *</label>
+                <input id="recordTypeInput" type="text" name="record_type" list="types"
+                       value="{{ form_data.get('record_type', '') if form_data else '' }}"
+                       placeholder="e.g. Blood Report" required>
+                <datalist id="types">
+                  <option value="Blood Report"><option value="X-Ray"><option value="MRI">
+                  <option value="Prescription"><option value="Diagnosis"><option value="Lab Report">
+                  <option value="Discharge Summary">
+                </datalist>
+              </div>
+              <div class="form-group">
+                <label for="checkupDateInput">Checkup Date</label>
+                <input id="checkupDateInput" type="date" name="checkup_date"
+                       value="{{ form_data.get('checkup_date', '') if form_data else '' }}">
+              </div>
+              <div class="form-group full">
+                <label for="diseaseInput">Disease / Diagnosis</label>
+                <input id="diseaseInput" type="text" name="disease"
+                       value="{{ form_data.get('disease', '') if form_data else '' }}"
+                       placeholder="Primary diagnosis or clinical observation">
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 3: TREATMENT & PRESCRIPTION -->
+          <div class="form-section">
+            <div class="form-section-title">3. Treatment &amp; Medication Plan</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="treatmentInput">Treatment Notes</label>
+                <textarea id="treatmentInput" name="treatment" placeholder="Recommended care, procedures, or lifestyle instructions">{{ form_data.get('treatment', '') if form_data else '' }}</textarea>
+              </div>
+              <div class="form-group">
+                <label for="medicineInput">Prescribed Medicine</label>
+                <input id="medicineInput" type="text" name="medicine"
+                       value="{{ form_data.get('medicine', '') if form_data else '' }}"
+                       placeholder="e.g. Paracetamol 500mg">
+              </div>
+              <div class="form-group">
+                <label for="durationInput">Treatment Duration</label>
+                <input id="durationInput" type="text" name="treatment_duration"
+                       value="{{ form_data.get('treatment_duration', '') if form_data else '' }}"
+                       placeholder="e.g. 5 days">
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 4: ATTACHMENT -->
+          <div class="form-section">
+            <div class="form-section-title">4. Medical Report Attachment *</div>
+            <div class="file-drop">
+              <input type="file" name="medical_file" id="medicalFileInput" required>
+              <div class="form-hint" id="selectedFileHint">Attach PDF, image, or text report. Diagnosis, treatment, medicine, and duration are encrypted before storage.</div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+            <a class="btn btn-outline" href="/clinician-dashboard">Cancel</a>
+            <button type="submit" class="btn btn-primary">Encrypt &amp; Save Medical Record</button>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const mfInput = document.getElementById('medicalFileInput');
+const mfHint = document.getElementById('selectedFileHint');
+if (mfInput && mfHint) {
+  mfInput.addEventListener('change', function () {
+    if (this.files && this.files[0]) {
+      mfHint.textContent = 'Selected file: ' + this.files[0].name;
+    }
+  });
+}
+
+(function () {
+  var remain = {{ auth_ctx.cooldown_seconds if auth_ctx else 0 | int }};
+  var btn = document.getElementById('uploadResendOtpBtn');
+  if (!btn || remain <= 0) return;
+  var tick = setInterval(function () {
+    remain -= 1;
+    if (remain <= 0) {
+      btn.disabled = false;
+      btn.textContent = 'Resend OTP';
+      clearInterval(tick);
+    } else {
+      btn.disabled = true;
+      btn.textContent = 'Resend OTP (' + remain + 's)';
+    }
+  }, 1000);
+})();
+</script>
+{% endblock %}

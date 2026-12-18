@@ -1,0 +1,41 @@
+{% extends "_shell.html" %}
+{% block title %}Help Center | HealthCare Portal{% endblock %}
+{% block page_kicker %}Documentation{% endblock %}
+{% block page_heading %}Help Center &amp; Security Guide{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div>
+    <h1>Help Center &amp; Workflow Guide</h1>
+    <p>Learn how patient registration, AES-256-GCM encryption, OTP approvals, and audit logging work together.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-white" href="/#roles">Select Role</a>
+    <a class="btn btn-ghost-light" href="/">Welcome Page</a>
+  </div>
+</section>
+
+<div class="card">
+  <div class="card-head"><h3>Frequently Asked Questions</h3></div>
+  <div class="card-body">
+    <div class="faq">
+      <details open>
+        <summary>How do I choose or switch my portal role?</summary>
+        <p>Start on the <a href="/#roles" style="color:var(--primary-dark);font-weight:700;">Welcome Page Role Selector</a> to choose Patient, Doctor / Healthcare Professional, Government Authority, or New User Registration. Each role displays only its own services.</p>
+      </details>
+      <details>
+        <summary>How are patient medical records encrypted and stored?</summary>
+        <p>Sensitive clinical fields (disease, treatment, medicine, and treatment duration) are encrypted with AES-256-GCM before being saved in the database, and uploaded files are stored safely on the server.</p>
+      </details>
+      <details>
+        <summary>How does OTP record access work?</summary>
+        <p>A clinician or data accessor submits a request via <a href="/request-access" style="color:var(--primary-dark);font-weight:700;">Request Access</a>. The patient approves it, generating a 6-digit OTP valid for 5 minutes. Entering that OTP on <a href="/check-access" style="color:var(--primary-dark);font-weight:700;">Check Access</a> unlocks the interaction and medical history workspace.</p>
+      </details>
+      <details>
+        <summary>Where can patients view their saved medical records?</summary>
+        <p>Patients can view, search, filter, sort, and download all their decrypted records on <a href="/my-records" style="color:var(--primary-dark);font-weight:700;">My Records</a> or browse by category in <a href="/store" style="color:var(--primary-dark);font-weight:700;">Stored Clinical Data</a>.</p>
+      </details>
+    </div>
+  </div>
+</div>
+{% endblock %}

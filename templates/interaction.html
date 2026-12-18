@@ -1,0 +1,235 @@
+{% extends "_shell.html" %}
+{% block title %}Patient Interaction &amp; Medical History | HealthCare Portal{% endblock %}
+{% block page_kicker %}Authorized Session{% endblock %}
+{% block page_heading %}Clinical Interaction — {{ health_id }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div>
+    <h1>Patient Record Interaction &amp; History</h1>
+    <p>Authorized session for <strong>{{ viewer_name }}</strong> ({{ viewer_role | capitalize }}) · Encrypted end-to-end with AES-256-GCM.</p>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="badge" style="background:rgba(255,255,255,.18);color:#ffffff;">Health ID: {{ health_id }}</span>
+      <span class="badge" style="background:rgba(255,255,255,.18);color:#ffffff;">Permission: {{ permission }}</span>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:relative;z-index:1;">
+    {% if token_expiry %}
+    <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);padding:8px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);">
+      <div style="position:relative;width:54px;height:54px;">
+        <svg width="54" height="54" viewBox="0 0 82 82" style="transform:rotate(-90deg);">
+          <circle cx="41" cy="41" r="36" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="6"/>
+          <circle id="timerArc" cx="41" cy="41" r="36" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="0"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800;" id="timerVal">—</div>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;opacity:.75;font-weight:700;">Session Window</div>
+        <div style="font-size:12.5px;font-weight:700;">5-min OTP lock</div>
+      </div>
+    </div>
+    {% endif %}
+    <a class="btn btn-white" href="/view-record">Timeline View</a>
+    <a class="btn btn-ghost-light" href="/clear-access">Exit Session</a>
+  </div>
+</section>
+
+<!-- KPI ROW -->
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon ki-teal">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Total Records</div>
+      <div class="kpi-value">{{ records | length }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-blue">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Permission</div>
+      <div class="kpi-value" style="font-size:18px;">{{ permission }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-amber">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Audit Events</div>
+      <div class="kpi-value">{{ audit_entries | length }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-green">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Encryption</div>
+      <div class="kpi-value" style="font-size:16px;color:var(--green);">Active</div>
+    </div>
+  </div>
+</section>
+
+{% if flash_msg %}
+<div class="alert alert-success">{{ flash_msg }}</div>
+{% endif %}
+
+<section class="grid-main-side">
+  <div>
+    {% if records %}
+    <div class="timeline">
+      {% for record in records %}
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="card">
+          <div class="card-head">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-teal">{{ record.record_type }}</span>
+              <h3>{{ record.disease or 'Clinical Record' }} <span style="font-size:12px;color:var(--muted);font-weight:500;">#{{ record.id }}</span></h3>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">
+              {{ record.upload_date.strftime('%d %b %Y, %I:%M %p') if record.upload_date else '—' }}
+            </span>
+          </div>
+
+          <div class="card-body">
+            <div class="form-grid" style="gap:12px;margin-bottom:16px;">
+              <div><div class="kv-label">Checkup Date</div><div style="font-weight:600;margin-top:2px;">{{ record.checkup_date or 'Not recorded' }}</div></div>
+              <div><div class="kv-label">Treatment Duration</div><div style="font-weight:600;margin-top:2px;">{{ record.treatment_duration or 'Not recorded' }}</div></div>
+              <div><div class="kv-label">Treatment</div><div style="font-weight:600;margin-top:2px;">{{ record.treatment or 'Not recorded' }}</div></div>
+              <div><div class="kv-label">Medicine</div><div style="font-weight:600;margin-top:2px;">{{ record.medicine or 'Not recorded' }}</div></div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <a class="btn btn-outline btn-sm" href="{{ url_for('uploaded_file', filename=record.file_name) }}" target="_blank">Open Attached File</a>
+              {% if permission in ['WRITE', 'READ_WRITE'] %}
+              <button type="button" class="btn btn-primary btn-sm" id="ebtn-{{ record.id }}" onclick="toggleEdit({{ record.id }})">Edit Record</button>
+              {% else %}
+              <span class="badge badge-gray">Read Only — no edit permission</span>
+              {% endif %}
+            </div>
+
+            {% if permission in ['WRITE', 'READ_WRITE'] %}
+            <div class="edit-panel" id="epanel-{{ record.id }}">
+              <h4 style="font-size:13.5px;margin-bottom:12px;color:var(--primary-dark);">Editing Record #{{ record.id }}</h4>
+              <form method="POST" action="/update-record/{{ record.id }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label>Checkup Date</label>
+                    <input type="date" name="checkup_date" value="{{ record.checkup_date if record.checkup_date else '' }}">
+                  </div>
+                  <div class="form-group">
+                    <label>Treatment Duration</label>
+                    <input type="text" name="treatment_duration" value="{{ record.treatment_duration if record.treatment_duration else '' }}" placeholder="e.g. 7 days">
+                  </div>
+                  <div class="form-group full">
+                    <label>Disease / Diagnosis</label>
+                    <textarea name="disease">{{ record.disease if record.disease else '' }}</textarea>
+                  </div>
+                  <div class="form-group full">
+                    <label>Treatment</label>
+                    <textarea name="treatment">{{ record.treatment if record.treatment else '' }}</textarea>
+                  </div>
+                  <div class="form-group full">
+                    <label>Medicine</label>
+                    <textarea name="medicine">{{ record.medicine if record.medicine else '' }}</textarea>
+                  </div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:14px;">
+                  <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="toggleEdit({{ record.id }})">Cancel</button>
+                </div>
+              </form>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <h3>No Records Found</h3>
+      <p>No medical records exist for Health ID <strong>{{ health_id }}</strong>.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card">
+      <div class="card-head"><h3>Session Summary</h3></div>
+      <div class="card-body">
+        <div class="kv-list">
+          <div class="kv-row"><span class="kv-label">Viewer</span><span class="kv-val">{{ viewer_name }}</span></div>
+          <div class="kv-row"><span class="kv-label">Role</span><span class="kv-val">{{ viewer_role | capitalize }}</span></div>
+          <div class="kv-row"><span class="kv-label">Patient ID</span><span class="kv-val">{{ health_id }}</span></div>
+          <div class="kv-row"><span class="kv-label">Permission</span><span class="kv-val"><span class="badge badge-teal">{{ permission }}</span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Recent Audit Log</h3></div>
+      <div class="card-body">
+        {% if audit_entries %}
+        <div class="timeline">
+          {% for entry in audit_entries %}
+          <div class="timeline-item">
+            <div class="timeline-dot {{ 'blue' if entry.action == 'RECORD_VIEWED' else 'amber' }}"></div>
+            <span class="badge {{ 'badge-blue' if entry.action == 'RECORD_VIEWED' else 'badge-green' }}">{{ entry.action }}</span>
+            {% if entry.performer_name %}<div style="font-size:12.5px;font-weight:700;margin-top:4px;">{{ entry.performer_name }}</div>{% endif %}
+            {% if entry.created_at %}<div style="font-size:11.5px;color:var(--muted);">{{ entry.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p style="font-size:13px;color:var(--muted);">No audit entries yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleEdit(id) {
+  const panel = document.getElementById('epanel-' + id);
+  const btn = document.getElementById('ebtn-' + id);
+  if (!panel || !btn) return;
+  const open = panel.classList.toggle('open');
+  btn.textContent = open ? 'Close Editor' : 'Edit Record';
+}
+
+{% if token_expiry %}
+(function () {
+  const expiry = new Date("{{ token_expiry }}");
+  const total = 5 * 60;
+  const arc = document.getElementById('timerArc');
+  const valEl = document.getElementById('timerVal');
+  const circ = 2 * Math.PI * 36;
+
+  function tick() {
+    const diffSec = Math.max(0, Math.floor((expiry - new Date()) / 1000));
+    const mins = Math.floor(diffSec / 60);
+    const secs = diffSec % 60;
+    if (valEl) valEl.textContent = diffSec <= 0 ? 'EXP' : mins + ':' + String(secs).padStart(2, '0');
+    if (arc) {
+      const fraction = Math.min(1, diffSec / total);
+      arc.style.strokeDashoffset = circ * (1 - fraction);
+      if (diffSec <= 30) arc.style.stroke = '#fca5a5';
+    }
+    if (diffSec <= 0) clearInterval(t);
+  }
+  tick();
+  const t = setInterval(tick, 1000);
+})();
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "_shell.html" %}
+{% block title %}Medical History &amp; Details | HealthCare Portal{% endblock %}
+{% block page_kicker %}Authorized Session{% endblock %}
+{% block page_heading %}Medical History — {{ health_id }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div>
+    <h1>Patient Medical History</h1>
+    <p>Viewing decrypted clinical records for Health ID <strong>{{ health_id }}</strong>.</p>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="badge" style="background:rgba(255,255,255,.2);color:#fff;">Permission: {{ permission }}</span>
+    </div>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-white" href="/interaction">Interaction Workspace</a>
+    <a class="btn btn-ghost-light" href="/clear-access">Exit Session</a>
+  </div>
+</section>
+
+{% if session.get('flash') %}
+<div class="alert alert-success">{{ session.pop('flash') }}</div>
+{% endif %}
+
+{% if records %}
+<div class="timeline">
+  {% for record in records %}
+  <div class="timeline-item">
+    <div class="timeline-dot"></div>
+    <div class="card">
+      <div class="card-head">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="badge badge-teal">{{ record.record_type }}</span>
+          <h3>{{ record.disease or 'Clinical Visit' }}</h3>
+        </div>
+        <span style="font-size:12px;color:var(--muted);">
+          Uploaded: {{ record.upload_date.strftime('%d %b %Y, %I:%M %p') if record.upload_date else '—' }}
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid" style="gap:12px;margin-bottom:14px;">
+          <div><div class="kv-label">Checkup Date</div><div style="font-weight:600;margin-top:2px;">{{ record.checkup_date or '—' }}</div></div>
+          <div><div class="kv-label">Duration</div><div style="font-weight:600;margin-top:2px;">{{ record.treatment_duration or '—' }}</div></div>
+          <div><div class="kv-label">Treatment</div><div style="font-weight:600;margin-top:2px;">{{ record.treatment or '—' }}</div></div>
+          <div><div class="kv-label">Medicine</div><div style="font-weight:600;margin-top:2px;">{{ record.medicine or '—' }}</div></div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-outline btn-sm" href="{{ url_for('uploaded_file', filename=record.file_name) }}" target="_blank">Open Attached File</a>
+          {% if permission in ['WRITE', 'READ_WRITE'] %}
+          <button type="button" class="btn btn-primary btn-sm" onclick="toggleEditPanel('vr-edit-{{ record.id }}')">Edit Record</button>
+          {% else %}
+          <span class="badge badge-gray">Read Only</span>
+          {% endif %}
+        </div>
+
+        {% if permission in ['WRITE', 'READ_WRITE'] %}
+        <div class="edit-panel" id="vr-edit-{{ record.id }}">
+          <form method="POST" action="/update-record/{{ record.id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Checkup Date</label>
+                <input type="date" name="checkup_date" value="{{ record.checkup_date if record.checkup_date else '' }}">
+              </div>
+              <div class="form-group">
+                <label>Treatment Duration</label>
+                <input type="text" name="treatment_duration" value="{{ record.treatment_duration if record.treatment_duration else '' }}" placeholder="e.g. 7 days">
+              </div>
+              <div class="form-group full">
+                <label>Disease / Diagnosis</label>
+                <textarea name="disease">{{ record.disease if record.disease else '' }}</textarea>
+              </div>
+              <div class="form-group full">
+                <label>Treatment</label>
+                <textarea name="treatment">{{ record.treatment if record.treatment else '' }}</textarea>
+              </div>
+              <div class="form-group full">
+                <label>Medicine</label>
+                <textarea name="medicine">{{ record.medicine if record.medicine else '' }}</textarea>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:14px;">
+              <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleEditPanel('vr-edit-{{ record.id }}')">Cancel</button>
+            </div>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <h3>No records found</h3>
+  <p>No medical records exist yet for Health ID <strong>{{ health_id }}</strong>.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleEditPanel(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+</script>
+{% endblock %}

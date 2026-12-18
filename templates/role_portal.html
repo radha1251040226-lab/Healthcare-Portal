@@ -1,0 +1,188 @@
+{% extends "_shell.html" %}
+{% block title %}
+  {% if selected_role == 'patient' %}Patient Portal | Healthcare Portal
+  {% elif selected_role == 'doctor' %}Doctor Portal | Healthcare Portal
+  {% else %}Government Authority Portal | Healthcare Portal{% endif %}
+{% endblock %}
+{% block page_kicker %}
+  {% if selected_role == 'patient' %}Patient Access
+  {% elif selected_role == 'doctor' %}Doctor &amp; Healthcare Professional Access
+  {% else %}Government Authority Access{% endif %}
+{% endblock %}
+{% block page_heading %}
+  {% if selected_role == 'patient' %}Patient Portal
+  {% elif selected_role == 'doctor' %}Doctor Portal
+  {% else %}Government Authority Portal{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if selected_role == 'patient' %}
+<section class="page-hero">
+  <div>
+    <h1>Welcome to Your Patient Portal</h1>
+    <div style="font-size:16px;font-weight:700;color:#99f6e4;margin-bottom:6px;">Your Health, Your Records, Your Control.</div>
+    <p>Access your personal healthcare services securely from one place.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-ghost-light" href="/">Home</a>
+    <a class="btn btn-ghost-light" href="/help">Help &amp; Support</a>
+    <a class="btn btn-white" href="/#roles">Switch Role</a>
+  </div>
+</section>
+
+<!-- ONLY TWO MAIN CARDS BEFORE LOGIN -->
+<section class="prelogin-cards">
+  <div class="prelogin-card">
+    <div class="prelogin-icon ki-teal">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+    </div>
+    <h2>Patient Sign In</h2>
+    <p>Already have an account? Sign in to access your personal healthcare dashboard.</p>
+    <div>
+      <a class="btn btn-primary" href="/login?role=patient">Sign In →</a>
+    </div>
+  </div>
+
+  <div class="prelogin-card">
+    <div class="prelogin-icon ki-blue">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+    </div>
+    <h2>Create Patient Account</h2>
+    <p>New to our portal? Create an account to access your personal healthcare services.</p>
+    <div>
+      <a class="btn btn-outline" href="/register?role=patient" style="border-color:var(--blue);color:var(--blue);">Create Account →</a>
+    </div>
+  </div>
+</section>
+
+<!-- PRIVACY, HOW IT WORKS, SECURITY & HELP -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h3>Patient Privacy Information</h3>
+      <span class="badge badge-green">Confidential</span>
+    </div>
+    <div class="card-body">
+      <p style="color:var(--ink-soft);font-size:13.5px;">Your medical records, diagnoses, prescriptions, and Health ID remain completely private. No personal information or records are ever displayed before authentication.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h3>How the Patient Portal Works</h3>
+      <span class="badge badge-teal">3 Steps</span>
+    </div>
+    <div class="card-body">
+      <p style="color:var(--ink-soft);font-size:13.5px;">1. Sign in or create your patient account. 2. Open your private Patient Dashboard to manage records, prescriptions, and checkups. 3. Approve or deny doctor/authority OTP access requests anytime.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h3>Security Information</h3>
+      <span class="badge badge-blue">AES-256-GCM</span>
+    </div>
+    <div class="card-body">
+      <p style="color:var(--ink-soft);font-size:13.5px;">Clinical data is encrypted with AES-256-GCM, accounts are protected with PBKDF2 password hashing, and external access requires time-limited 6-digit email OTP approval.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h3>Help and Support</h3>
+      <span class="badge badge-gray">Guidance</span>
+    </div>
+    <div class="card-body">
+      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:12px;">Need assistance signing in, creating an account, or managing record consent?</p>
+      <a class="btn btn-outline btn-sm" href="/help">Open Help Center →</a>
+    </div>
+  </div>
+</section>
+
+{% elif selected_role == 'doctor' %}
+<section class="page-hero hero-blue">
+  <div>
+    <h1>Doctor &amp; Healthcare Professional Portal</h1>
+    <div style="font-size:16px;font-weight:700;color:#bfdbfe;margin-bottom:6px;">Secure Clinical Care &amp; Authorized Records.</div>
+    <p>Sign in or register as a healthcare professional to access your clinical dashboard and authorized patient workflows.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-ghost-light" href="/">Home</a>
+    <a class="btn btn-ghost-light" href="/help">Help &amp; Support</a>
+    <a class="btn btn-white" href="/#roles">Switch Role</a>
+  </div>
+</section>
+
+<section class="prelogin-cards prelogin-cards-3">
+  <div class="prelogin-card">
+    <div class="prelogin-icon ki-blue">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+    </div>
+    <h2>Doctor Sign In</h2>
+    <p>Already registered? Sign in to open your Doctor Dashboard, upload records, and manage authorized patients.</p>
+    <div><a class="btn btn-primary" href="/login?role=clinician" style="background:linear-gradient(135deg,#1e40af,#2563eb);">Sign In →</a></div>
+  </div>
+
+  <div class="prelogin-card">
+    <div class="prelogin-icon ki-indigo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+    </div>
+    <h2>Doctor Registration</h2>
+    <p>New clinician or hospital provider? Register using a verified email address to get started.</p>
+    <div><a class="btn btn-outline" href="/register?role=clinician" style="border-color:var(--blue);color:var(--blue);">Register →</a></div>
+  </div>
+
+  <div class="prelogin-card">
+    <div class="prelogin-icon ki-teal">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+    </div>
+    <h2>Doctor Verification Information</h2>
+    <p>Clinicians access patient histories only for patients they treat or when granted a time-boxed 6-digit OTP by the patient.</p>
+    <div><a class="btn btn-outline" href="/help">Verification Guide →</a></div>
+  </div>
+</section>
+
+{% else %}
+<section class="page-hero hero-amber">
+  <div>
+    <h1>Government Authority Portal</h1>
+    <div style="font-size:16px;font-weight:700;color:#fde68a;margin-bottom:6px;">Consent-Approved Oversight &amp; Public Health Reporting.</div>
+    <p>Sign in or register your authority account to request approved reports and review authorized healthcare analytics.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-ghost-light" href="/">Home</a>
+    <a class="btn btn-ghost-light" href="/help">Help &amp; Support</a>
+    <a class="btn btn-white" href="/#roles">Switch Role</a>
+  </div>
+</section>
+
+<section class="prelogin-cards prelogin-cards-3">
+  <div class="prelogin-card">
+    <div class="prelogin-icon ki-amber">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+    </div>
+    <h2>Authority Sign In</h2>
+    <p>Sign in with your registered authority email account to access approved reports and analytics.</p>
+    <div><a class="btn btn-primary" href="/login?role=accessor" style="background:linear-gradient(135deg,#92400e,#d97706);">Sign In →</a></div>
+  </div>
+
+  <div class="prelogin-card">
+    <div class="prelogin-icon ki-indigo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+    </div>
+    <h2>Authority Registration / Access Request</h2>
+    <p>Create an authority account to submit formal READ or READ_WRITE data access requests.</p>
+    <div><a class="btn btn-outline" href="/register?role=accessor" style="border-color:var(--amber);color:var(--amber);">Register →</a></div>
+  </div>
+
+  <div class="prelogin-card">
+    <div class="prelogin-icon ki-teal">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+    </div>
+    <h2>Verification Information</h2>
+    <p>All authority access requires explicit approval, email OTP verification, and full audit trail logging.</p>
+    <div><a class="btn btn-outline" href="/help">Security Policy →</a></div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

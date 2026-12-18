@@ -1,0 +1,166 @@
+{% extends "_shell.html" %}
+{% block title %}Hospital Command Center | HealthCare Portal{% endblock %}
+{% block page_kicker %}Command Hub{% endblock %}
+{% block page_heading %}Healthcare Management Overview{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div>
+    <h1>Patient Medical Record Command Center</h1>
+    <p>Unified clinical workspace for encrypted records, patient approvals, OTP verification, and audit visibility.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-white" href="/admin-dashboard">Admin Console</a>
+    <a class="btn btn-ghost-light" href="/">Welcome Page</a>
+  </div>
+</section>
+
+<!-- KPI SUMMARY -->
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon ki-teal">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Registered Patients</div>
+      <div class="kpi-value">{{ stats.patients or 0 }}</div>
+      <div class="kpi-sub">{{ stats.users }} total accounts</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-blue">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Medical Records</div>
+      <div class="kpi-value">{{ stats.records }}</div>
+      <div class="kpi-sub">AES-256-GCM encrypted</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Today's Checkups</div>
+      <div class="kpi-value">{{ stats.today_checkups or 0 }}</div>
+      <div class="kpi-sub">{{ stats.requests }} access requests</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Security Alerts</div>
+      <div class="kpi-value">{{ stats.alerts }}</div>
+      <div class="kpi-sub">Platform security events</div>
+    </div>
+  </div>
+</section>
+
+<!-- CHARTS -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h3>Records by Category</h3>
+      <span class="badge badge-teal">Live DB</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" id="hubRecordChart"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <h3>Access Requests Breakdown</h3>
+      <span class="badge badge-blue">OTP Workflow</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" id="hubRequestChart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- QUICK ACTIONS & WORKSPACE NAVIGATOR -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-head">
+    <h3>Quick Navigation &amp; Tools</h3>
+    <div class="search-input" style="max-width:280px;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="pageSearch" type="search" placeholder="Filter pages or modules…">
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="quick-grid" style="margin-bottom:0;">
+      <a class="quick-card nav-item" data-search="register add patient account" href="/register">
+        <span class="badge badge-teal" style="width:fit-content;">Onboarding</span>
+        <h3>Add Patient / Register</h3>
+        <p>Create a new patient, clinician, or accessor account with automatic Health ID issuance.</p>
+        <span class="quick-arrow">Open form →</span>
+      </a>
+      <a class="quick-card nav-item" data-search="upload medical record doctor disease medicine" href="/upload-record">
+        <span class="badge badge-blue" style="width:fit-content;">Clinical</span>
+        <h3>Upload Medical Record</h3>
+        <p>Attach reports and save encrypted diagnosis, treatment, medicine, and duration fields.</p>
+        <span class="quick-arrow">Add record →</span>
+      </a>
+      <a class="quick-card nav-item" data-search="my records patient view" href="/my-records">
+        <span class="badge badge-green" style="width:fit-content;">Patient</span>
+        <h3>Patient Records</h3>
+        <p>Search, filter, sort, and paginate encrypted medical records belonging to the patient.</p>
+        <span class="quick-arrow">View records →</span>
+      </a>
+      <a class="quick-card nav-item" data-search="identity verification privacy health id otp" href="/directory">
+        <span class="badge badge-indigo" style="width:fit-content;">Privacy Gate</span>
+        <h3>Patient Identity Verification</h3>
+        <p>Verify your own Health ID via OTP to securely unlock encrypted medical records.</p>
+        <span class="quick-arrow">Verify identity →</span>
+      </a>
+      <a class="quick-card nav-item" data-search="store disease medicine treatment duration checkup files" href="/store">
+        <span class="badge badge-teal" style="width:fit-content;">Organized</span>
+        <h3>Stored Clinical Data</h3>
+        <p>Browse dedicated sections for Disease, Medicine, Treatment, Duration, Checkups, and Files.</p>
+        <span class="quick-arrow">Browse sections →</span>
+      </a>
+      <a class="quick-card nav-item" data-search="request access approve otp check interaction" href="/request-access">
+        <span class="badge badge-amber" style="width:fit-content;">Authorization</span>
+        <h3>Request &amp; Verify OTP</h3>
+        <p>Submit READ/WRITE access requests, approve OTP tokens, and open 5-minute interaction sessions.</p>
+        <span class="quick-arrow">Request access →</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- PRIVACY NOTICE (NO PUBLIC PATIENT LIST) -->
+<div class="card">
+  <div class="card-head">
+    <h3>Patient Confidentiality &amp; Access Policy</h3>
+    <span class="badge badge-green">Privacy Protected</span>
+  </div>
+  <div class="card-body">
+    <p style="color:var(--ink-soft);font-size:13.5px;line-height:1.65;">
+      To protect patient privacy, registered patient names, Health IDs, and clinical activity logs are never displayed publicly. Sign in to your role workspace and complete OTP verification to view authorized records.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+renderBarChart('hubRecordChart', {{ record_type_counts | tojson }});
+renderDonutChart('hubRequestChart', {{ request_status_counts | tojson }});
+
+const pageSearch = document.getElementById('pageSearch');
+if (pageSearch) {
+  const items = document.querySelectorAll('.nav-item');
+  pageSearch.addEventListener('input', function () {
+    const q = this.value.toLowerCase().trim();
+    items.forEach(function (el) {
+      const hay = ((el.dataset.search || '') + ' ' + el.textContent).toLowerCase();
+      el.style.display = !q || hay.indexOf(q) !== -1 ? '' : 'none';
+    });
+  });
+}
+</script>
+{% endblock %}

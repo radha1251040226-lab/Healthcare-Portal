@@ -1,0 +1,50 @@
+{% extends "_shell.html" %}
+{% block title %}Hospital Dashboard | HealthCare Portal{% endblock %}
+{% block page_kicker %}Hospital Workspace{% endblock %}
+{% block page_heading %}Welcome, {{ name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero hero-blue">
+  <div>
+    <h1>Hospital Operations Center</h1>
+    <p>Manage patient record uploads, request temporary access, and collaborate securely with clinicians.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-white" href="{{ url_for('upload_record') }}">+ Upload Medical Record</a>
+    <a class="btn btn-ghost-light" href="{{ url_for('request_access') }}">Request Access</a>
+    <a class="btn btn-ghost-light" href="{{ url_for('check_access') }}">Check OTP Token</a>
+  </div>
+</section>
+
+<div class="quick-grid">
+  <a class="quick-card" href="{{ url_for('upload_record') }}">
+    <span class="badge badge-teal" style="width:fit-content;">Records</span>
+    <h3>Upload Medical Record</h3>
+    <p>Upload reports, prescriptions, and encrypted clinical notes for a patient.</p>
+    <span class="quick-arrow">Open uploader →</span>
+  </a>
+  <a class="quick-card" href="{{ url_for('request_access') }}">
+    <span class="badge badge-blue" style="width:fit-content;">Authorization</span>
+    <h3>Request Record Access</h3>
+    <p>Request READ, WRITE, or READ_WRITE permission from the patient.</p>
+    <span class="quick-arrow">Submit request →</span>
+  </a>
+  <a class="quick-card" href="{{ url_for('check_access') }}">
+    <span class="badge badge-amber" style="width:fit-content;">Verification</span>
+    <h3>Verify Access Token</h3>
+    <p>Enter a temporary 6-digit OTP issued by the patient to open records.</p>
+    <span class="quick-arrow">Enter OTP →</span>
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-head"><h3>Hospital Account Details</h3></div>
+  <div class="card-body">
+    <div class="kv-list">
+      <div class="kv-row"><span class="kv-label">Hospital Name</span><span class="kv-val">{{ name }}</span></div>
+      <div class="kv-row"><span class="kv-label">Email Address</span><span class="kv-val">{{ email }}</span></div>
+      <div class="kv-row"><span class="kv-label">Role</span><span class="kv-val"><span class="badge badge-blue">{{ role }}</span></span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

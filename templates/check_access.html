@@ -1,0 +1,30 @@
+{% extends "_shell.html" %}
+{% block title %}Enter OTP Token | HealthCare Portal{% endblock %}
+{% block page_kicker %}OTP Verification{% endblock %}
+{% block page_heading %}Verify Access Token{% endblock %}
+
+{% block content %}
+<div class="form-card" style="max-width:540px;">
+  <div class="card">
+    <div class="card-head">
+      <h3>Enter 6-Digit OTP Token</h3>
+      <span class="badge badge-teal">5-Min Window</span>
+    </div>
+    <div class="card-body">
+      <p style="color:var(--muted);font-size:13.5px;margin-bottom:18px;">Enter the 6-digit approval code shared by the patient. Once verified, you will enter the encrypted interaction workspace for 5 minutes.</p>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label for="otpInput">Access Token *</label>
+          <input id="otpInput" type="text" name="token" placeholder="123456" required autocomplete="one-time-code"
+                 style="font-family:'Courier New',monospace;font-size:20px;font-weight:800;letter-spacing:.18em;text-align:center;">
+        </div>
+        <div style="margin-top:18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-outline" href="/request-access">Need a Token? Request Access</a>
+          <button type="submit" class="btn btn-primary">Verify &amp; Open Records</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

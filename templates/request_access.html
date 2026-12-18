@@ -1,0 +1,167 @@
+{% extends "_shell.html" %}
+{% block title %}Patient Access Management | HealthCare Portal{% endblock %}
+{% block page_kicker %}Centralized Authorization{% endblock %}
+{% block page_heading %}Patient Access Management{% endblock %}
+
+{% block content %}
+<div style="display:flex;flex-direction:column;gap:22px;">
+  {% if error_msg %}
+  <div class="alert alert-error">{{ error_msg }}</div>
+  {% endif %}
+  {% if info_msg %}
+  <div class="alert alert-success">{{ info_msg }}</div>
+  {% endif %}
+
+  {% if active_auth %}
+  <div class="card">
+    <div class="card-head">
+      <h3>Active Authorized Session</h3>
+      <span class="badge badge-green">Active</span>
+    </div>
+    <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div>
+        <strong>Health ID: {{ active_auth.health_id }}</strong> &middot;
+        Permission: <span class="badge badge-indigo">{{ active_auth.permission }}</span> &middot;
+        Expires: {{ active_auth.authorized_until }}
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary btn-sm" href="/interaction">Open Authorized Records</a>
+        <form method="POST" action="{{ url_for('revoke', request_id=active_auth.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger-outline btn-sm">End Session</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <section class="grid-2">
+    <!-- REQUEST ACCESS FORM -->
+    <div class="card">
+      <div class="card-head">
+        <h3>1. Submit Patient Access Request</h3>
+        <span class="badge badge-blue">Patient Consent Required</span>
+      </div>
+      <div class="card-body">
+        <p style="color:var(--muted);font-size:13.5px;margin-bottom:16px;">
+          Enter the patient's Health ID and reason for access. Duplicate pending or active requests are automatically prevented.
+        </p>
+        <form method="POST" action="/request-access">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="reqHealthId">Patient Health ID *</label>
+              <input id="reqHealthId" type="text" name="health_id" value="{{ prefill_health_id or '' }}" placeholder="HID-2026-XXXXXX" required>
+            </div>
+            <div class="form-group">
+              <label for="reqDuration">Session Duration *</label>
+              <select id="reqDuration" name="session_duration" required>
+                <option value="5">5 minutes</option>
+                <option value="15" selected>15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">60 minutes</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="reqPerm">Permission Level *</label>
+              <select id="reqPerm" name="permission" required>
+                <option value="READ" {{ 'selected' if default_perm == 'READ' else '' }}>READ — View authorized records &amp; download files</option>
+                <option value="WRITE" {{ 'selected' if default_perm == 'WRITE' else '' }}>WRITE — Upload &amp; update records</option>
+                <option value="READ_WRITE" {{ 'selected' if default_perm == 'READ_WRITE' else '' }}>READ_WRITE — View, upload &amp; update records</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="reqPurpose">Reason for Access *</label>
+              <textarea id="reqPurpose" name="purpose" rows="3" placeholder="e.g. Follow-up cardiology consultation or lab evaluation" required></textarea>
+            </div>
+          </div>
+          <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Send Access Request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- AUTHORIZATION STATUS CHECK & PATIENT OTP CONSENT INFO -->
+    <div class="card" id="otp-verify">
+      <div class="card-head">
+        <h3>2. Patient OTP Approval Status</h3>
+        <span class="badge badge-teal">5-Min OTP Validity</span>
+      </div>
+      <div class="card-body">
+        <p style="color:var(--muted);font-size:13.5px;margin-bottom:16px;">
+          Submitting a request emails a secure 6-digit OTP to the patient's registered inbox. Once the patient approves the request by entering that OTP in their portal, temporary authorization activates automatically.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-primary btn-sm" href="/request-access">Refresh Session Status</a>
+          <a class="btn btn-outline btn-sm" href="/upload-record">Open Record Uploader</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REQUESTS & AUTHORIZED SESSIONS TABLE -->
+  <div class="card">
+    <div class="card-head">
+      <h3>Your Access Requests &amp; Authorized Sessions</h3>
+      <span class="badge badge-gray">{{ my_requests | length }} recent</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Health ID</th>
+            <th>Purpose</th>
+            <th>Permission</th>
+            <th>Status</th>
+            <th>Expiry / Window</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in my_requests %}
+          {% set st = r.effective_status %}
+          <tr>
+            <td><strong>{{ r.health_id }}</strong></td>
+            <td>{{ r.purpose or '—' }}</td>
+            <td><span class="badge badge-indigo">{{ r.permission }}</span></td>
+            <td>
+              {% if st == 'active' %}<span class="badge badge-green">Active Session</span>
+              {% elif st == 'approved' %}<span class="badge badge-teal">Approved (Enter OTP)</span>
+              {% elif st in ['pending', 'otp_sent'] %}<span class="badge badge-amber">Awaiting Patient</span>
+              {% elif st == 'revoked' %}<span class="badge badge-red">Revoked</span>
+              {% elif st == 'denied' %}<span class="badge badge-red">Rejected</span>
+              {% else %}<span class="badge badge-gray">{{ st | capitalize }}</span>{% endif %}
+            </td>
+            <td style="white-space:nowrap;">
+              {% if st == 'active' and r.authorized_until %}
+                Until {{ r.authorized_until.strftime('%d %b %I:%M %p') }}
+              {% elif st == 'approved' and r.token_expiry %}
+                OTP until {{ r.token_expiry.strftime('%I:%M %p') }}
+              {% else %}
+                {{ r.session_duration_minutes or 15 }} min session
+              {% endif %}
+            </td>
+            <td>
+              {% if st == 'active' %}
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <a class="btn btn-primary btn-sm" href="/interaction">Open Records</a>
+                <form method="POST" action="{{ url_for('revoke', request_id=r.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline btn-sm">End</button>
+                </form>
+              </div>
+              {% else %}
+              <span class="form-hint">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No access requests submitted yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

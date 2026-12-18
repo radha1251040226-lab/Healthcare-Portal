@@ -1,0 +1,164 @@
+{% extends "_shell.html" %}
+{% block title %}Government Authority Dashboard | Healthcare Portal{% endblock %}
+{% block page_kicker %}Government Authority Workspace{% endblock %}
+{% block page_heading %}Welcome Back, {{ name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero hero-amber">
+  <div>
+    <h1>Welcome Back, {{ name }}</h1>
+    <p>Government Authority portal for approved healthcare reports, public health analytics, and consent-verified downloads.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-white" href="/check-access">Verify OTP Token</a>
+    <a class="btn btn-ghost-light" href="/store">Approved Reports</a>
+    <a class="btn btn-ghost-light" href="/store/files">Reports &amp; Downloads</a>
+  </div>
+</section>
+
+<!-- KPI CARDS -->
+<section class="kpi-grid kpi-grid-3">
+  <div class="kpi-card">
+    <div class="kpi-icon ki-amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Total Requests</div>
+      <div class="kpi-value">{{ my_requests | length }}</div>
+      <div class="kpi-sub">Submitted requests</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-green">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Approved</div>
+      <div class="kpi-value">{{ my_requests | selectattr('status', 'equalto', 'approved') | list | length }}</div>
+      <div class="kpi-sub">OTP issued</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-blue">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Pending Approval</div>
+      <div class="kpi-value">{{ my_requests | selectattr('status', 'equalto', 'pending') | list | length }}</div>
+      <div class="kpi-sub">Waiting on patient</div>
+    </div>
+  </div>
+</section>
+
+<section class="grid-main-side">
+  <div>
+    {% if sent %}
+    <div class="alert alert-success">Access request submitted. The patient can now review and approve it.</div>
+    {% endif %}
+
+    <!-- NEW REQUEST FORM -->
+    <div class="card" style="margin-bottom:22px;">
+      <div class="card-head"><h3>Submit New Access Request</h3></div>
+      <div class="card-body">
+        <form method="POST" action="/request-access">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Patient Health ID *</label>
+              <input type="text" name="health_id" placeholder="HID-2026-DEMO01" required>
+            </div>
+            <div class="form-group">
+              <label>Your Name / Organization *</label>
+              <input type="text" name="doctor_name" value="{{ name }}" required>
+            </div>
+            <div class="form-group full">
+              <label>Permission Level *</label>
+              <select name="permission" required>
+                <option value="READ">READ — View records only</option>
+                <option value="READ_WRITE">READ_WRITE — View &amp; edit records</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>Purpose / Reason *</label>
+              <textarea name="purpose" placeholder="e.g. Insurance claim verification or clinical follow-up" required></textarea>
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <button type="submit" class="btn btn-primary">Submit Access Request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- REQUESTS TABLE -->
+    <div class="card">
+      <div class="card-head">
+        <h3>My Access Requests</h3>
+        <span class="badge badge-amber">{{ my_requests | length }}</span>
+      </div>
+      {% if my_requests %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Health ID</th><th>Permission</th><th>Purpose</th><th>Status</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for req in my_requests %}
+            <tr>
+              <td><strong>{{ req.health_id }}</strong></td>
+              <td><span class="badge badge-indigo">{{ req.permission }}</span></td>
+              <td>{{ req.purpose }}</td>
+              <td>
+                {% if req.status == 'approved' %}<span class="badge badge-green">Approved</span>
+                {% elif req.status == 'denied' %}<span class="badge badge-red">Denied</span>
+                {% else %}<span class="badge badge-amber">Pending</span>{% endif %}
+              </td>
+              <td>{{ req.created_at.strftime('%d %b %Y') if req.created_at else '—' }}</td>
+              <td>
+                {% if req.status == 'approved' %}
+                <a class="btn btn-primary btn-sm" href="/check-access">Enter OTP</a>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">
+        <div class="empty-state" style="padding:28px;">
+          <h3>No access requests yet</h3>
+          <p>Use the form above to request temporary OTP access to a patient's medical records.</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- SIDEBAR STATS -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card">
+      <div class="card-head"><h3>Request Status Chart</h3></div>
+      <div class="card-body">
+        <div class="chart-wrap" id="accReqChart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>How OTP Access Works</h3></div>
+      <div class="card-body">
+        <div class="timeline">
+          <div class="timeline-item"><div class="timeline-dot"></div><strong>1. Submit Request</strong><div class="form-hint">Enter patient Health ID &amp; purpose</div></div>
+          <div class="timeline-item"><div class="timeline-dot blue"></div><strong>2. Patient Approves</strong><div class="form-hint">6-digit OTP sent to {{ email }}</div></div>
+          <div class="timeline-item"><div class="timeline-dot amber"></div><strong>3. 5-Min Access</strong><div class="form-hint">Enter OTP on Check Access</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+renderDonutChart('accReqChart', {{ (request_status_counts or []) | tojson }}, ['#d97706', '#059669', '#dc2626']);
+</script>
+{% endblock %}

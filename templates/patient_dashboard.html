@@ -1,0 +1,275 @@
+{% extends "_shell.html" %}
+{% block title %}Patient Dashboard | Healthcare Portal{% endblock %}
+{% block page_kicker %}Verified Patient Workspace{% endblock %}
+{% block page_heading %}Welcome Back, {{ name }}{% endblock %}
+
+{% block content %}
+<!-- HERO & MY HEALTH ID CARD -->
+<section class="page-hero">
+  <div>
+    <h1>Welcome Back, {{ name }}</h1>
+    <p>View your permanent Health ID, manage doctor authorization requests, and verify via email OTP to unlock your Medical Records.</p>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button type="button" class="btn btn-ghost-light btn-sm" onclick="copyText('{{ health_id }}', 'Health ID copied')">Health ID: {{ health_id }}</button>
+      {% if identity_verified %}
+      <span class="badge" style="background:rgba(16,185,129,.28);color:#ecfdf5;">Identity Verified</span>
+      {% else %}
+      <span class="badge" style="background:rgba(245,158,11,.28);color:#fef3c7;">Verify Health ID to Open Records</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-ghost-light" href="/patient-requests" title="Notifications">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Notifications ({{ pending_count }})
+    </a>
+    {% if identity_verified %}
+    <a class="btn btn-white" href="/my-records">Open Medical Records</a>
+    {% else %}
+    <a class="btn btn-white" href="/directory">Verify My Health ID →</a>
+    {% endif %}
+  </div>
+</section>
+
+<!-- DEDICATED MY HEALTH ID SECTION -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-head">
+    <h3>My Health ID</h3>
+    {% if identity_verified %}
+    <span class="badge badge-green">OTP Verified</span>
+    {% else %}
+    <span class="badge badge-amber">Permanent ID &bull; OTP Verification Required for Records</span>
+    {% endif %}
+  </div>
+  <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div>
+      <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px;">Permanent Personal Health ID</div>
+      <div style="font-family:'Courier New',monospace;font-size:24px;font-weight:900;letter-spacing:.12em;color:var(--primary-dark);">{{ health_id }}</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">Use this ID in My Health ID for email OTP verification and to authorize doctors.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="copyText('{{ health_id }}', 'Health ID copied')">Copy Health ID</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="downloadPatientHealthId('{{ name | e }}', '{{ email | e }}', '{{ health_id }}')">Download Health ID</button>
+      <a class="btn btn-primary btn-sm" href="/directory">{{ 'My Health ID Verified' if identity_verified else 'Verify Health ID & Unlock Records' }}</a>
+    </div>
+  </div>
+</div>
+
+{% if flash_msg %}
+<div class="alert alert-success" style="margin-bottom:18px;">{{ flash_msg }}</div>
+{% endif %}
+{% if error_msg %}
+<div class="alert alert-error" style="margin-bottom:18px;">{{ error_msg }}</div>
+{% endif %}
+
+<!-- OVERVIEW COUNTS -->
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon ki-teal">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Medical Records</div>
+      <div class="kpi-value">{{ record_count or 0 }}</div>
+      <div class="kpi-sub">Reports, diagnoses &amp; treatments</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Prescriptions</div>
+      <div class="kpi-value">{{ prescription_count or 0 }}</div>
+      <div class="kpi-sub">Active &amp; past medications</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-blue">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Checkups &amp; Appointments</div>
+      <div class="kpi-value">{{ appointment_count or 0 }}</div>
+      <div class="kpi-sub">{{ today_checkups or 0 }} scheduled today</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon ki-amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    </div>
+    <div>
+      <div class="kpi-label">Doctor Access Requests</div>
+      <div class="kpi-value">{{ pending_count or 0 }}</div>
+      <div class="kpi-sub">{{ active_tokens | length }} active session(s)</div>
+    </div>
+  </div>
+</section>
+
+<!-- DOCTOR ACCESS REQUESTS & ACTIVE/EXPIRED AUTHORIZATIONS -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-head">
+    <h3>Doctor Access Authorizations</h3>
+    <a class="btn btn-outline btn-sm" href="/patient-requests">View All Notifications</a>
+  </div>
+  <div class="card-body">
+    {% if pending_requests_list %}
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:{{ '16px' if (active_tokens or past_sessions) else '0' }};">
+      {% for req in pending_requests_list %}
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div>
+          <span class="badge badge-amber">OTP Approval Required</span>
+          <div style="font-size:14.5px;font-weight:700;margin-top:6px;">{{ req.doctor_name }}</div>
+          <div style="font-size:12.5px;color:var(--ink-soft);">Reason: <strong>{{ req.purpose }}</strong> &middot; Permission: <strong>{{ req.permission }}</strong></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <form method="POST" action="{{ url_for('approve', request_id=req.id) }}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="otp" maxlength="6" pattern="\d{6}" placeholder="Enter 6-digit OTP" required
+                   style="width:130px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-family:'Courier New',monospace;font-weight:700;text-align:center;">
+            <button type="submit" class="btn btn-primary btn-sm">Verify OTP &amp; Approve</button>
+          </form>
+          <form method="POST" action="{{ url_for('deny', request_id=req.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger-outline btn-sm">Reject</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if active_tokens %}
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:{{ '16px' if past_sessions else '0' }};">
+      {% for tok in active_tokens %}
+      <div class="otp-banner-card">
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.85;font-weight:700;margin-bottom:4px;">
+            Active Doctor Session &middot; {{ tok.doctor_name }}
+          </div>
+          <div style="font-size:12.5px;opacity:.95;">
+            Purpose: <strong>{{ tok.purpose }}</strong> &middot; Permission: <strong>{{ tok.permission }}</strong>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="text-align:right;font-size:12.5px;font-weight:700;"
+               data-expiry="{{ tok.authorized_until.isoformat() if tok.authorized_until else '' }}">
+            Calculating…
+          </div>
+          <form method="POST" action="{{ url_for('revoke', request_id=tok.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost-light btn-sm">Revoke Access</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if past_sessions %}
+    <div class="kv-list">
+      {% for past in past_sessions[:4] %}
+      <div class="kv-row">
+        <div>
+          <div style="font-weight:700;font-size:13px;">{{ past.doctor_name }}</div>
+          <div style="font-size:12px;color:var(--muted);">{{ past.purpose or 'Access request' }}</div>
+        </div>
+        <span class="badge {{ 'badge-red' if past.effective_status in ['revoked', 'denied'] else 'badge-gray' }}">
+          {{ past.effective_status | capitalize }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% elif not pending_requests_list and not active_tokens %}
+    <p style="margin:0;color:var(--muted);font-size:13.5px;">No doctor access requests or active authorization sessions right now.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- PERSONAL PROFILE DETAILS & UPCOMING APPOINTMENTS -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h3>Personal Profile &amp; Registration Details</h3>
+      <a class="btn btn-outline btn-sm" href="/profile">Edit Profile</a>
+    </div>
+    <div class="card-body">
+      <div class="kv-list">
+        <div class="kv-row"><span class="kv-label">Full Name</span><span class="kv-val">{{ patient_profile.name }}</span></div>
+        <div class="kv-row"><span class="kv-label">Registered Email</span><span class="kv-val">{{ patient_profile.email }}</span></div>
+        <div class="kv-row"><span class="kv-label">Mobile Number</span><span class="kv-val">{{ patient_profile.mobile or 'Not specified' }}</span></div>
+        <div class="kv-row"><span class="kv-label">Gender</span><span class="kv-val">{{ patient_profile.gender or 'Not specified' }}</span></div>
+        <div class="kv-row"><span class="kv-label">Unique Health ID</span><span class="kv-val"><span class="badge badge-teal">{{ patient_profile.health_id }}</span></span></div>
+        <div class="kv-row"><span class="kv-label">Date of Birth</span><span class="kv-val">{{ patient_profile.dob or 'Not specified' }}</span></div>
+        <div class="kv-row"><span class="kv-label">Identity Verification</span><span class="kv-val">{% if identity_verified %}<span class="badge badge-green">Verified ({{ verified_at.strftime('%I:%M %p') if verified_at else 'Active' }})</span>{% else %}<a class="badge badge-amber" href="/directory">Verify via Email OTP →</a>{% endif %}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h3>Upcoming Checkup Dates &amp; Quick Access</h3>
+      <a class="btn btn-outline btn-sm" href="/my-records">Open Archive</a>
+    </div>
+    <div class="card-body">
+      {% if upcoming_appointments %}
+      <div class="kv-list" style="margin-bottom:16px;">
+        {% for appt in upcoming_appointments %}
+        <div class="kv-row">
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">{{ appt.record_type }}</div>
+            <div style="font-size:12px;color:var(--muted);">{{ appt.clinician }}</div>
+          </div>
+          <span class="badge badge-blue">{{ appt.checkup_date }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">No upcoming appointments scheduled. All past checkup records, prescriptions, and reports live in Medical Records.</p>
+      {% endif %}
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-primary btn-sm" href="/my-records?tab=diagnosis">Diagnosis &amp; History</a>
+        <a class="btn btn-outline btn-sm" href="/my-records?tab=prescriptions">Prescriptions</a>
+        <a class="btn btn-outline btn-sm" href="/my-records?tab=reports">Reports &amp; Scans</a>
+        <a class="btn btn-outline btn-sm" href="/my-records?tab=treatments">Treatments</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function downloadPatientHealthId(name, email, healthId) {
+  const cardText = [
+    'HEALTHCARE PORTAL — PERSONAL HEALTH ID',
+    'Name      : ' + name,
+    'Email     : ' + email,
+    'Health ID : ' + healthId,
+  ].join('\n');
+  const blob = new Blob([cardText], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = healthId + '-card.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.querySelectorAll('[data-expiry]').forEach(function (el) {
+  if (!el.dataset.expiry) return;
+  const expiry = new Date(el.dataset.expiry);
+  function tick() {
+    const diff = Math.max(0, Math.floor((expiry - new Date()) / 1000));
+    if (diff === 0) { el.textContent = 'Expired'; return; }
+    const m = Math.floor(diff / 60), s = diff % 60;
+    el.textContent = m + 'm ' + String(s).padStart(2, '0') + 's left';
+  }
+  tick();
+  setInterval(tick, 1000);
+});
+</script>
+{% endblock %}

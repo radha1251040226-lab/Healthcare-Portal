@@ -1,0 +1,41 @@
+{% extends "_shell.html" %}
+{% block title %}Access Approved | HealthCare Portal{% endblock %}
+{% block page_kicker %}Patient Consent Recorded{% endblock %}
+{% block page_heading %}Authorization Activated{% endblock %}
+
+{% block content %}
+<div class="form-card" style="max-width:580px;">
+  <div class="card">
+    <div class="card-head">
+      <h3>OTP Verified &amp; Access Granted</h3>
+      <span class="badge badge-green">Active Session</span>
+    </div>
+    <div class="card-body">
+      <div class="alert alert-success">
+        OTP verified against <strong>{{ masked_email }}</strong>. Temporary authorization is now active for
+        <strong>{{ requester_name }}</strong> for the next <strong>{{ duration_mins }} minutes</strong>.
+      </div>
+
+      <div class="kv-list" style="margin-bottom:20px;">
+        <div class="kv-row"><span class="kv-label">Authorized Clinician</span><span class="kv-val">{{ requester_name }}</span></div>
+        <div class="kv-row"><span class="kv-label">Health ID</span><span class="kv-val">{{ health_id }}</span></div>
+        <div class="kv-row"><span class="kv-label">Permission Level</span><span class="kv-val"><span class="badge badge-indigo">{{ permission }}</span></span></div>
+        <div class="kv-row"><span class="kv-label">Session Expires At</span><span class="kv-val">{{ expiry.strftime('%I:%M %p, %d %b %Y') }}</span></div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="/patient-dashboard" class="btn btn-primary">Back to Patient Dashboard</a>
+          <a href="/patient-requests" class="btn btn-outline">Manage Requests</a>
+        </div>
+        {% if request_id %}
+        <form method="POST" action="{{ url_for('revoke', request_id=request_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger-outline btn-sm">Revoke Authorization</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
