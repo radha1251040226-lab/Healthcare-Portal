@@ -1,402 +1,402 @@
-# \# 🏥 Healthcare Portal
+###### \# 🏥 Healthcare Portal
 
-# 
+###### 
 
-# \### Your Health, Your Records, Your Control.
+###### \### Your Health, Your Records, Your Control.
 
-# 
+###### 
 
-# A secure, role-based Healthcare Management Portal designed to manage healthcare information and provide controlled access to medical records for patients, doctors, and administrators.
+###### A secure, role-based Healthcare Management Portal designed to manage healthcare information and provide controlled access to medical records for patients, doctors, and administrators.
 
-# 
+###### 
 
-# \---
+###### \---
 
-# 
+###### 
 
-# \## 📌 Project Overview
+###### \## 📌 Project Overview
 
-# 
+###### 
 
-# The Healthcare Portal is a web-based application developed using Python Flask, HTML, CSS, JavaScript, and database technologies.
+###### The Healthcare Portal is a web-based application developed using Python Flask, HTML, CSS, JavaScript, and database technologies.
 
-# 
+###### 
 
-# It provides a centralized platform where users can register, log in, access role-specific dashboards, and manage healthcare-related information.
+###### It provides a centralized platform where users can register, log in, access role-specific dashboards, and manage healthcare-related information.
 
-# 
+###### 
 
-# The project focuses on data privacy, secure authentication, encrypted medical records, and permission-based access.
+###### The project focuses on data privacy, secure authentication, encrypted medical records, and permission-based access.
 
-# 
+###### 
 
-# \## ✨ Key Features
+###### \## ✨ Key Features
 
-# 
+###### 
 
-# \- \*\*Role-Based Access Control:\*\* Separate access for patients, doctors, and administrators.
+###### \- \*\*Role-Based Access Control:\*\* Separate access for patients, doctors, and administrators.
 
-# \- \*\*User Registration and Login:\*\* Secure account creation and authentication.
+###### \- \*\*User Registration and Login:\*\* Secure account creation and authentication.
 
-# \- \*\*Email OTP Verification:\*\* OTP-based verification through email.
+###### \- \*\*Email OTP Verification:\*\* OTP-based verification through email.
 
-# \- \*\*Medical Record Management:\*\* Store and access healthcare records.
+###### \- \*\*Medical Record Management:\*\* Store and access healthcare records.
 
-# \- \*\*AES-256-GCM Encryption:\*\* Protect sensitive medical information.
+###### \- \*\*AES-256-GCM Encryption:\*\* Protect sensitive medical information.
 
-# \- \*\*Permission Management:\*\* Control access to medical records.
+###### \- \*\*Permission Management:\*\* Control access to medical records.
 
-# \- \*\*Patient Dashboard:\*\* Access patient-related information.
+###### \- \*\*Patient Dashboard:\*\* Access patient-related information.
 
-# \- \*\*Doctor Dashboard:\*\* Manage doctor-related information and authorized records.
+###### \- \*\*Doctor Dashboard:\*\* Manage doctor-related information and authorized records.
 
-# \- \*\*Admin Dashboard:\*\* Manage portal users and administrative activities.
+###### \- \*\*Admin Dashboard:\*\* Manage portal users and administrative activities.
 
-# \- \*\*Email Notifications:\*\* Send OTP and relevant email alerts.
+###### \- \*\*Email Notifications:\*\* Send OTP and relevant email alerts.
 
-# 
+###### 
 
-# \## 🛠️ Technologies Used
+###### \## 🛠️ Technologies Used
 
-# 
+###### 
 
-# | Technology | Purpose |
+###### | Technology | Purpose |
 
-# |---|---|
+###### |---|---|
 
-# | Python | Backend programming |
+###### | Python | Backend programming |
 
-# | Flask | Web application framework |
+###### | Flask | Web application framework |
 
-# | HTML5 | Web page structure |
+###### | HTML5 | Web page structure |
 
-# | CSS3 | Styling and design |
+###### | CSS3 | Styling and design |
 
-# | JavaScript | Frontend interactivity |
+###### | JavaScript | Frontend interactivity |
 
-# | SQLite / MySQL | Database technologies |
+###### | SQLite / MySQL | Database technologies |
 
-# | AES-256-GCM | Data encryption |
+###### | AES-256-GCM | Data encryption |
 
-# | SMTP | Email OTP and notifications |
+###### | SMTP | Email OTP and notifications |
 
-# | Git \& GitHub | Version control |
+###### | Git \& GitHub | Version control |
 
-# 
+###### 
 
-# \## 📂 Project Structure
+###### \## 📂 Project Structure
 
-# 
+###### 
 
-# ```text
+###### ```text
 
-# Healthcare-Portal/
+###### Healthcare-Portal/
 
-# │
+###### │
 
-# ├── app.py
+###### ├── app.py
 
-# ├── database.py
+###### ├── database.py
 
-# ├── email\_helper.py
+###### ├── email\_helper.py
 
-# ├── encryption.py
+###### ├── encryption.py
 
-# ├── requirements.txt
+###### ├── requirements.txt
 
-# ├── .env.example
+###### ├── .env.example
 
-# ├── .gitignore
+###### ├── .gitignore
 
-# │
+###### │
 
-# ├── static/
+###### ├── static/
 
-# │   ├── css/
+###### │   ├── css/
 
-# │   │   └── portal.css
+###### │   │   └── portal.css
 
-# │   └── js/
+###### │   └── js/
 
-# │       └── portal.js
+###### │       └── portal.js
 
-# │
+###### │
 
-# ├── templates/
+###### ├── templates/
 
-# │   ├── login.html
+###### │   ├── login.html
 
-# │   ├── register.html
+###### │   ├── register.html
 
-# │   └── other dashboard and portal pages
+###### │   └── other dashboard and portal pages
 
-# │
+###### │
 
-# ├── part2\_medical\_records\_schema.sql
+###### ├── part2\_medical\_records\_schema.sql
 
-# ├── part3\_permissions\_schema.sql
+###### ├── part3\_permissions\_schema.sql
 
-# ├── part4\_encryption\_schema.sql
+###### ├── part4\_encryption\_schema.sql
 
-# ├── part5\_otp\_alerts\_schema.sql
+###### ├── part5\_otp\_alerts\_schema.sql
 
-# │
+###### │
 
-# └── README.md
+###### └── README.md
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \*Note: The structure above highlights the main project files and directories.\*
+###### \*Note: The structure above highlights the main project files and directories.\*
 
-# 
+###### 
 
-# \## ⚙️ Installation and Setup
+###### \## ⚙️ Installation and Setup
 
-# 
+###### 
 
-# \### 1. Clone the Repository
+###### \### 1. Clone the Repository
 
-# 
+###### 
 
-# ```bash
+###### ```bash
 
-# git clone https://github.com/radha1251040226-lab/Healthcare-Portal.git
+###### git clone https://github.com/radha1251040226-lab/Healthcare-Portal.git
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \### 2. Open the Project Folder
+###### \### 2. Open the Project Folder
 
-# 
+###### 
 
-# ```bash
+###### ```bash
 
-# cd Healthcare-Portal
+###### cd Healthcare-Portal
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \### 3. Create a Virtual Environment
+###### \### 3. Create a Virtual Environment
 
-# 
+###### 
 
-# ```bash
+###### ```bash
 
-# python -m venv .venv
+###### python -m venv .venv
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \### 4. Activate the Virtual Environment
+###### \### 4. Activate the Virtual Environment
 
-# 
+###### 
 
-# \*\*For Windows PowerShell:\*\*
+###### \*\*For Windows PowerShell:\*\*
 
-# 
+###### 
 
-# ```powershell
+###### ```powershell
 
-# .venv\\Scripts\\Activate
+###### .venv\\Scripts\\Activate
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \*\*For Windows Command Prompt:\*\*
+###### \*\*For Windows Command Prompt:\*\*
 
-# 
+###### 
 
-# ```cmd
+###### ```cmd
 
-# .venv\\Scripts\\activate.bat
+###### .venv\\Scripts\\activate.bat
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \### 5. Install Required Dependencies
+###### \### 5. Install Required Dependencies
 
-# 
+###### 
 
-# ```bash
+###### ```bash
 
-# pip install -r requirements.txt
+###### pip install -r requirements.txt
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \### 6. Configure Environment Variables
+###### \### 6. Configure Environment Variables
 
-# 
+###### 
 
-# Create a `.env` file in the root project directory using `.env.example` as a reference.
+###### Create a `.env` file in the root project directory using `.env.example` as a reference.
 
-# 
+###### 
 
-# Add the required configuration values, such as:
+###### Add the required configuration values, such as:
 
-# 
+###### 
 
-# \- Database configuration
+###### \- Database configuration
 
-# \- Email SMTP settings
+###### \- Email SMTP settings
 
-# \- Email credentials
+###### \- Email credentials
 
-# \- Encryption key and other required application secrets
+###### \- Encryption key and other required application secrets
 
-# 
+###### 
 
-# Use the variable names and format specified in `.env.example`.
+###### Use the variable names and format specified in `.env.example`.
 
-# 
+###### 
 
-# \*\*Important:\*\* Never upload your actual `.env` file or private credentials to GitHub.
+###### \*\*Important:\*\* Never upload your actual `.env` file or private credentials to GitHub.
 
-# 
+###### 
 
-# \## ▶️ How to Run the Project
+###### \## ▶️ How to Run the Project
 
-# 
+###### 
 
-# After completing the installation and configuration, follow these steps.
+###### After completing the installation and configuration, follow these steps.
 
-# 
+###### 
 
-# \*\*Step 1: Open the project directory\*\*
+###### \*\*Step 1: Open the project directory\*\*
 
-# 
+###### 
 
-# ```powershell
+###### ```powershell
 
-# cd Healthcare-Portal
+###### cd Healthcare-Portal
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \*\*Step 2: Activate the virtual environment\*\*
+###### \*\*Step 2: Activate the virtual environment\*\*
 
-# 
+###### 
 
-# ```powershell
+###### ```powershell
 
-# .venv\\Scripts\\Activate
+###### .venv\\Scripts\\Activate
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \*\*Step 3: Run the Flask application\*\*
+###### \*\*Step 3: Run the Flask application\*\*
 
-# 
+###### 
 
-# ```bash
+###### ```bash
 
-# python app.py
+###### python app.py
 
-# ```
+###### ```
 
-# 
+###### 
 
-# \*\*Step 4: Open the application in your browser\*\*
+###### \*\*Step 4: Open the application in your browser\*\*
 
-# 
+###### 
 
-# ```text
+###### ```text
 
-# http://127.0.0.1:5000/
+###### http://127.0.0.1:5000/
 
-# ```
+###### ```
 
-# 
+###### 
 
-# The application will start on the local Flask development server. Use the URL displayed in your terminal if it differs.
+###### The application will start on the local Flask development server. Use the URL displayed in your terminal if it differs.
 
-# 
+###### 
 
-# \*\*To stop the application:\*\* Press `Ctrl + C` in the terminal.
+###### \*\*To stop the application:\*\* Press `Ctrl + C` in the terminal.
 
-# 
+###### 
 
-# \## 🔐 Security Features
+###### \## 🔐 Security Features
 
-# 
+###### 
 
-# \- AES-256-GCM encryption for sensitive medical information.
+###### \- AES-256-GCM encryption for sensitive medical information.
 
-# \- OTP-based email verification.
+###### \- OTP-based email verification.
 
-# \- Role-based access control.
+###### \- Role-based access control.
 
-# \- Permission-based medical record access.
+###### \- Permission-based medical record access.
 
-# \- Environment variables for storing sensitive configuration.
+###### \- Environment variables for storing sensitive configuration.
 
-# \- `.gitignore` rules to prevent uploading private files and credentials.
+###### \- `.gitignore` rules to prevent uploading private files and credentials.
 
-# 
+###### 
 
-# \## 📋 Requirements
+###### \## 📋 Requirements
 
-# 
+###### 
 
-# \- Python 3.10 or compatible version
+###### \- Python 3.10 or compatible version
 
-# \- Visual Studio Code (recommended)
+###### \- Visual Studio Code (recommended)
 
-# \- pip package manager
+###### \- pip package manager
 
-# \- Web browser
+###### \- Web browser
 
-# \- Internet connection for email services and dependency installation
+###### \- Internet connection for email services and dependency installation
 
-# \- Configured database and email settings
+###### \- Configured database and email settings
 
-# 
+###### 
 
-# \## 👩‍💻 Developer
+###### \## 👩‍💻 Developer
 
-# 
+###### 
 
-# \*\*Radha Shinde\*\*
+###### \*\*Radha Shinde\*\*
 
-# 
+###### 
 
-# CSE – Data Science
+###### CSE – Data Science
 
-# 
+###### 
 
-# Vishwakarma Institute of Technology, Pune
+###### Vishwakarma Institute of Technology, Pune
 
-# 
+###### 
 
-# \## 🔗 Project Links
+###### \## 🔗 Project Links
 
-# 
+###### 
 
-# \- \*\*GitHub Repository:\*\* https://github.com/radha1251040226-lab/Healthcare-Portal
+###### \- \*\*GitHub Repository:\*\* https://github.com/radha1251040226-lab/Healthcare-Portal
 
-# 
+###### 
 
-# \---
+###### \---
 
-# 
+###### 
 
-# \## 🎓 Project Information
+###### \## 🎓 Project Information
 
-# 
+###### 
 
-# This project was developed as an academic project to explore web application development, healthcare information management, database integration, authentication, access control, and data encryption.
+###### This project was developed as an academic project to explore web application development, healthcare information management, database integration, authentication, access control, and data encryption.
 
-# 
+###### 
 
-# \*\*Healthcare Portal — Your Health, Your Records, Your Control.\*\*
+###### \*\*Healthcare Portal — Your Health, Your Records, Your Control.\*\*
 
